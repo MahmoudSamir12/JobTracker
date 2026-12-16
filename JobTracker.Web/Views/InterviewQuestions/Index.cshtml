@@ -1,0 +1,213 @@
+﻿@model JobTracker.Web.Models.InterviewQuestionsPageViewModel
+@{
+    ViewData["Title"] = "Interview Preparation";
+    var questions = Model.Questions ?? new List<JobTracker.Web.Models.InterviewQuestionViewModel>();
+    var pager = Model.Pagination;
+}
+
+@functions {
+    static string DifficultyBadge(string d) => d switch
+    {
+        "Easy" => "badge-easy",
+        "Medium" => "badge-medium",
+        "Hard" => "badge-hard",
+        _ => "badge-muted"
+    };
+
+    static string PageUrl(string category, int pageNumber)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(category)) parts.Add("category=" + Uri.EscapeDataString(category));
+        if (pageNumber > 1) parts.Add("page=" + pageNumber);
+        return "/InterviewQuestions" + (parts.Any() ? "?" + string.Join("&", parts) : "");
+    }
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Interview Preparation</h1>
+        <div class="page-subtitle">
+            @Model.TotalCount total · @Model.BuiltInCount built-in · @Model.CustomCount added by you
+        </div>
+    </div>
+    <a href="/InterviewQuestions/Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add question
+    </a>
+</div>
+
+<div class="search-wrap">
+    <i class="bi bi-search search-icon" aria-hidden="true"></i>
+    <input type="search" id="searchInput" class="search-input" aria-label="Search questions and answers"
+           placeholder="Search questions or answers" autocomplete="off" spellcheck="false" />
+</div>
+
+@if (Model.Categories != null && Model.Categories.Any())
+{
+    <nav class="filter-chips" aria-label="Filter by category">
+        <a class="chip @(string.IsNullOrEmpty(Model.SelectedCategory) ? "active" : "")"
+           href="@PageUrl("", 1)" aria-current="@(string.IsNullOrEmpty(Model.SelectedCategory) ? "true" : null)">All</a>
+        @foreach (var cat in Model.Categories)
+        {
+            var on = Model.SelectedCategory == cat;
+            <a class="chip @(on ? "active" : "")" href="@PageUrl(cat, 1)" aria-current="@(on ? "true" : null)">@cat</a>
+        }
+    </nav>
+}
+
+@if (!questions.Any())
+{
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-patch-question" aria-hidden="true"></i></div>
+        <div class="empty-state-title">No questions here</div>
+        <div class="empty-state-text">Pick another category, or add your own question to practice.</div>
+        <a href="/InterviewQuestions/Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add question
+        </a>
+    </div>
+}
+else
+{
+    <div class="question-list" id="questionList">
+        @foreach (var q in questions)
+        {
+            <article class="question-card" data-search="@($"{q.Question} {q.Answer} {q.Category}".ToLowerInvariant())">
+                <div class="question-card-header">
+                    <div class="min-w-0" style="flex:1;">
+                        <div class="question-badges">
+                            @if (!string.IsNullOrEmpty(q.Category))
+                            {
+                                <span class="badge badge-net">@q.Category</span>
+                            }
+                            @if (!string.IsNullOrEmpty(q.Difficulty))
+                            {
+                                <span class="badge @DifficultyBadge(q.Difficulty)">@q.Difficulty</span>
+                            }
+                            @if (q.IsBuiltIn)
+                            {
+                                <span class="badge badge-builtin"><i class="bi bi-bookmark" aria-hidden="true"></i> Built-in</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-custom"><i class="bi bi-person-check" aria-hidden="true"></i> Yours</span>
+                            }
+                        </div>
+                        <h2 class="question-text">@q.Question</h2>
+                    </div>
+                </div>
+
+                <div class="question-answer" id="answer-@q.Id" hidden>
+                    <div class="answer-label">Answer</div>
+                    <div class="answer-body">@q.Answer</div>
+                </div>
+
+                <div class="question-actions">
+                    <button type="button" class="question-action-btn" data-toggle="answer-@q.Id" aria-expanded="false" aria-controls="answer-@q.Id">
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i> <span>Show answer</span>
+                    </button>
+                    <button type="button" class="question-action-btn translate"
+                            data-translate="@q.Question">
+                        <i class="bi bi-translate" aria-hidden="true"></i> Translate
+                    </button>
+                    <button type="button" class="question-action-btn" data-speak="@q.Question">
+                        <i class="bi bi-volume-up" aria-hidden="true"></i> Question
+                    </button>
+                    <button type="button" class="question-action-btn" data-speak="@q.Answer">
+                        <i class="bi bi-volume-up" aria-hidden="true"></i> Answer
+                    </button>
+                    <a href="/InterviewQuestions/Edit/@q.Id" class="question-action-btn" aria-label="Edit question">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </a>
+                    @if (!q.IsBuiltIn)
+                    {
+                        <button type="button" class="question-action-btn is-danger"
+                                data-delete data-id="@q.Id" aria-label="Delete question">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    <div class="empty-state" id="noMatch" hidden>
+        <div class="empty-state-title">No matches on this page</div>
+        <div class="empty-state-text">Search covers the questions shown on this page. Try another word or page.</div>
+    </div>
+
+    <partial name="_pagination" model="Model.Pagination" />
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const input = document.getElementById('searchInput');
+            const cards = Array.from(document.querySelectorAll('.question-card'));
+            const none = document.getElementById('noMatch');
+
+            input?.addEventListener('input', () => {
+                const term = input.value.trim().toLowerCase();
+                let shown = 0;
+                cards.forEach(c => {
+                    const ok = !term || c.dataset.search.includes(term);
+                    c.hidden = !ok;
+                    if (ok) shown++;
+                });
+                if (none) none.hidden = shown !== 0;
+            });
+
+            document.addEventListener('click', e => {
+                const toggle = e.target.closest('[data-toggle]');
+                if (toggle) {
+                    const panel = document.getElementById(toggle.dataset.toggle);
+                    const open = panel.hidden;
+                    panel.hidden = !open;
+                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    toggle.querySelector('span').textContent = open ? 'Hide answer' : 'Show answer';
+                    toggle.querySelector('i').className = open ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+                    return;
+                }
+
+                const speak = e.target.closest('[data-speak]');
+                if (speak && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(speak.dataset.speak);
+                    u.lang = 'en-US';
+                    window.speechSynthesis.speak(u);
+                    return;
+                }
+
+                const tr = e.target.closest('[data-translate]');
+                if (tr) {
+                    window.open('https://translate.google.com/?sl=en&tl=ar&op=translate&text=' + encodeURIComponent(tr.dataset.translate), '_blank', 'noopener');
+                    return;
+                }
+
+                const del = e.target.closest('[data-delete]');
+                if (del) {
+                    Swal.fire({
+                        title: 'Delete this question?',
+                        text: 'This can\'t be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        confirmButtonText: 'Delete question',
+                        cancelButtonText: 'Keep it'
+                    }).then(r => {
+                        if (!r.isConfirmed) return;
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/InterviewQuestions/Delete/' + encodeURIComponent(del.dataset.id);
+                        const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                        if (token) {
+                            const t = document.createElement('input');
+                            t.type = 'hidden'; t.name = '__RequestVerificationToken'; t.value = token.value;
+                            form.appendChild(t);
+                        }
+                        document.body.appendChild(form);
+                        form.submit();
+                    });
+                }
+            });
+        })();
+    </script>
+}

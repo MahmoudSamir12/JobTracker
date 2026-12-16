@@ -1,0 +1,92 @@
+﻿@model JobTracker.Web.Models.EditUserProfileViewModel
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Profile</h1>
+        <div class="page-subtitle">Update your personal details</div>
+    </div>
+    <a href="/Profile" class="btn btn-outline btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<form asp-action="Edit" asp-controller="Profile" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-section-title">Personal info</div>
+
+        <div class="form-group">
+            <label asp-for="FullName" class="form-label">Full name <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="FullName" class="form-control" autocomplete="name" required />
+            <span asp-validation-for="FullName" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="JobTitle" class="form-label">Job title <span class="optional">(optional)</span></label>
+            <input asp-for="JobTitle" class="form-control" placeholder="e.g. Full Stack .NET Developer" autocomplete="organization-title" />
+            <span asp-validation-for="JobTitle" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Phone" class="form-label">Phone <span class="optional">(optional)</span></label>
+            <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" />
+            <span asp-validation-for="Phone" class="form-error"></span>
+        </div>
+
+        <div class="form-group mb-0">
+            <label asp-for="YearsOfExp" class="form-label">Years of experience <span class="optional">(optional)</span></label>
+            <input asp-for="YearsOfExp" class="form-control" placeholder="e.g. 5 years" />
+            <span asp-validation-for="YearsOfExp" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title">Online presence</div>
+
+        <div class="form-group">
+            <label asp-for="LinkedInUrl" class="form-label">LinkedIn <span class="optional">(optional)</span></label>
+            <input asp-for="LinkedInUrl" class="form-control" type="url" inputmode="url" placeholder="https://www.linkedin.com/in/your-name" />
+            <span asp-validation-for="LinkedInUrl" class="form-error"></span>
+        </div>
+
+        <div class="form-group mb-0">
+            <label asp-for="GitHubUrl" class="form-label">GitHub <span class="optional">(optional)</span></label>
+            <input asp-for="GitHubUrl" class="form-control" type="url" inputmode="url" placeholder="https://github.com/your-name" />
+            <span asp-validation-for="GitHubUrl" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title">About you</div>
+
+        <div class="form-group">
+            <label asp-for="Bio" class="form-label">Bio <span class="optional">(optional)</span></label>
+            <textarea asp-for="Bio" class="form-control" rows="4" placeholder="A short summary about you"></textarea>
+            <span asp-validation-for="Bio" class="form-error"></span>
+        </div>
+
+        <div class="form-group mb-0">
+            <label asp-for="Skills" class="form-label">Skills <span class="optional">(optional)</span></label>
+            <textarea asp-for="Skills" class="form-control" rows="3" placeholder="C#, ASP.NET Core, SQL Server" aria-describedby="skillsHint"></textarea>
+            <div class="form-hint" id="skillsHint">Separate skills with commas.</div>
+            <span asp-validation-for="Skills" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg" aria-hidden="true"></i> Save changes
+        </button>
+        <a href="/Profile" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

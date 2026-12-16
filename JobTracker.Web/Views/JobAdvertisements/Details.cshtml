@@ -1,0 +1,136 @@
+﻿@model JobTracker.Web.Models.JobDetailViewModel
+@{
+    var job = Model.Job;
+    ViewData["Title"] = job.Title;
+    var status = job.Status.ToString();
+    var place = string.Join(", ", new[] { job.CityName, job.CountryName }.Where(x => !string.IsNullOrEmpty(x)));
+    var color = status switch
+    {
+        "Applied" => "#2563eb",
+        "Interview" => "#d97706",
+        "Offer" => "#16a34a",
+        "Rejected" => "#dc2626",
+        _ => "#64748b"
+    };
+}
+
+<div class="page-header">
+    <div class="min-w-0">
+        <h1 class="page-title">@job.Title</h1>
+        <div class="page-subtitle">@job.CompanyName</div>
+    </div>
+    <a href="/JobAdvertisements" class="btn btn-outline btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<div class="detail-status" style="background:@color;">
+    <span>Status</span>
+    <strong>@job.StatusLabel</strong>
+</div>
+
+<div class="card mb-16">
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div>
+                <dt>Company</dt>
+                <dd>@job.CompanyName</dd>
+            </div>
+            <div>
+                <dt>Location</dt>
+                <dd>@(string.IsNullOrEmpty(place) ? "Not set" : place)@(job.IsRemote ? " · Remote" : "")</dd>
+            </div>
+            <div>
+                <dt>Salary</dt>
+                <dd>@(string.IsNullOrEmpty(job.SalaryRange) ? "Not set" : job.SalaryRange)</dd>
+            </div>
+            <div>
+                <dt>Posted</dt>
+                <dd>@(job.PostedDate.HasValue? job.PostedDate.Value.ToString("dd MMM yyyy") : "Not set")</dd>
+            </div>
+            <div>
+                <dt>Applied</dt>
+                <dd>@(job.AppliedDate.HasValue? job.AppliedDate.Value.ToString("dd MMM yyyy") : "Not yet")</dd>
+            </div>
+            <div>
+                <dt>Notes</dt>
+                <dd>@job.NoteCount</dd>
+            </div>
+        </dl>
+    </div>
+</div>
+
+@if (job.Sources.Any())
+{
+    <div class="card mb-16">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-diagram-3-fill" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Where you found it</span>
+        </div>
+        <div class="card-body">
+            <ul class="source-list">
+                @foreach (var s in job.Sources)
+                {
+                    <li>
+                        <span class="fw-600">@s.SourceName</span>
+                        @if (!string.IsNullOrEmpty(s.Url))
+                        {
+                            <a href="@s.Url" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open post
+                            </a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(job.Description))
+{
+    <div class="card mb-16">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-card-text" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Description</span>
+        </div>
+        <div class="card-body" style="white-space:pre-wrap;line-height:1.6;">@job.Description</div>
+    </div>
+}
+
+<div class="form-actions">
+    <a href="/JobAdvertisements/Edit/@job.Id" class="btn btn-primary btn-lg">
+        <i class="bi bi-pencil-fill" aria-hidden="true"></i> Edit job
+    </a>
+    <button type="button" class="btn btn-outline-danger btn-lg" id="deleteJob"
+            data-id="@job.Id" data-name="@job.Title">
+        <i class="bi bi-trash-fill" aria-hidden="true"></i> Delete job
+    </button>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('deleteJob')?.addEventListener('click', function () {
+            const btn = this;
+            Swal.fire({
+                title: `Delete ${btn.dataset.name}?`,
+                text: 'This can\'t be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Delete job',
+                cancelButtonText: 'Keep it'
+            }).then(r => {
+                if (!r.isConfirmed) return;
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/JobAdvertisements/Delete/' + encodeURIComponent(btn.dataset.id);
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) {
+                    const t = document.createElement('input');
+                    t.type = 'hidden'; t.name = '__RequestVerificationToken'; t.value = token.value;
+                    form.appendChild(t);
+                }
+                document.body.appendChild(form);
+                form.submit();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+Logs/
+App_Data/
+appsettings.Production.json
+appsettings.Development.json
+secrets.json
+*.pubxml
+Publishes/

@@ -1,0 +1,74 @@
+﻿@model JobTracker.Web.Models.EditJobSourceViewModel
+@{
+    ViewData["Title"] = "Edit Job Source";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Job Source</h1>
+        <div class="page-subtitle">Update the name or website</div>
+    </div>
+    <a href="/JobSources" class="btn btn-outline btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<form asp-action="Edit" asp-controller="JobSources" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-section-title">Source details</div>
+
+        <div class="form-group">
+            <label asp-for="Name" class="form-label">Name <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. LinkedIn" autocomplete="off" required />
+            <span asp-validation-for="Name" class="form-error"></span>
+        </div>
+
+        <div class="form-group mb-0">
+            <label asp-for="BaseUrl" class="form-label">Website <span class="optional">(optional)</span></label>
+            <input asp-for="BaseUrl" class="form-control" type="url" inputmode="url"
+                   placeholder="https://www.linkedin.com/jobs" autocomplete="url" aria-describedby="baseUrlHint" />
+            <div class="form-hint" id="baseUrlHint">The page where you browse jobs from this source.</div>
+            <span asp-validation-for="BaseUrl" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="source-preview" id="sourcePreview">
+        <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+        <span id="previewName"></span>
+        <a id="previewUrl" href="#" target="_blank" rel="noopener" hidden>Open site</a>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg" aria-hidden="true"></i> Save changes
+        </button>
+        <a href="/JobSources" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const name = document.querySelector('[name="Name"]');
+            const url = document.querySelector('[name="BaseUrl"]');
+            const pName = document.getElementById('previewName');
+            const pUrl = document.getElementById('previewUrl');
+
+            function update() {
+                const u = url.value.trim();
+                pName.textContent = name.value.trim() || 'Source';
+                pUrl.hidden = !/^https?:\/\//i.test(u);
+                if (!pUrl.hidden) pUrl.href = u;
+            }
+            name.addEventListener('input', update);
+            url.addEventListener('input', update);
+            update();
+        })();
+    </script>
+}

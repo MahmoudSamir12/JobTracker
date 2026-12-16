@@ -1,0 +1,261 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>@ViewData["Title"] – JobTracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        @* ── Mobile Top Bar ──────────────────────────────── *@
+        <header class="topbar">
+            <div class="topbar-brand">
+                <div class="brand-icon"><i class="bi bi-briefcase-fill"></i></div>
+                JobTracker
+            </div>
+            <button class="topbar-btn" id="drawerToggle" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+                <i class="bi bi-list"></i>
+            </button>
+        </header>
+
+        @* ── Drawer overlay ──────────────────────────────── *@
+        <div class="drawer-overlay" id="drawerOverlay"></div>
+
+        @* ── Slide-in Drawer (mobile nav) ───────────────── *@
+        <nav class="drawer" id="drawer" aria-label="Mobile navigation">
+            <div class="drawer-close">
+                <button class="drawer-close-btn" id="drawerClose" aria-label="Close menu">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="sidebar-brand" style="border-bottom:1px solid rgba(255,255,255,.08); padding:16px 20px;">
+                <div class="brand-icon"><i class="bi bi-briefcase-fill"></i></div>
+                JobTracker
+            </div>
+            <div class="sidebar-nav">
+                <div class="sidebar-label">Main</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")"
+                   href="/Dashboard/Index">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "JobAdvertisements" ? "active" : "")"
+                   href="/JobAdvertisements">
+                    <i class="bi bi-briefcase-fill"></i> Job Ads
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Companies" ? "active" : "")"
+                   href="/Companies">
+                    <i class="bi bi-building-fill"></i> Companies
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "InterviewQuestions" ? "active" : "")"
+                   href="/InterviewQuestions">
+                    <i class="bi bi-patch-question-fill"></i> Interview Q
+                </a>
+                <div class="sidebar-label" style="margin-top:8px;">Settings</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "JobSources" ? "active" : "")"
+                   href="/JobSources">
+                    <i class="bi bi-diagram-3-fill"></i> Job Sources
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Countries" ? "active" : "")"
+                   href="/Countries">
+                    <i class="bi bi-globe2"></i> Locations
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+                   href="/Profile">
+                    <i class="bi bi-person-fill"></i> Profile
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")</div>
+                    <div style="min-width:0;">
+                        <div class="text-truncate fw-600" style="color:#fff;font-size:.8125rem;">@User.Identity?.Name</div>
+                        <div style="font-size:.7rem;color:rgba(255,255,255,.45);">Signed in</div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin-top:6px;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="sidebar-link" style="color:#f87171;width:100%;">
+                        <i class="bi bi-box-arrow-left"></i> Sign out
+                    </button>
+                </form>
+            </div>
+        </nav>
+
+        @* ── Desktop Sidebar ─────────────────────────────── *@
+        <nav class="sidebar" aria-label="Main navigation">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="bi bi-briefcase-fill"></i></div>
+                JobTracker
+            </div>
+            <div class="sidebar-nav">
+                <div class="sidebar-label">Main</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")"
+                   href="/Dashboard/Index">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "JobAdvertisements" ? "active" : "")"
+                   href="/JobAdvertisements">
+                    <i class="bi bi-briefcase-fill"></i> Job Advertisements
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Companies" ? "active" : "")"
+                   href="/Companies">
+                    <i class="bi bi-building-fill"></i> Companies
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "InterviewQuestions" ? "active" : "")"
+                   href="/InterviewQuestions">
+                    <i class="bi bi-patch-question-fill"></i> Interview Questions
+                </a>
+                <div class="sidebar-label" style="margin-top:12px;">Settings</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "JobSources" ? "active" : "")"
+                   href="/JobSources">
+                    <i class="bi bi-diagram-3-fill"></i> Job Sources
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Countries" ? "active" : "")"
+                   href="/Countries">
+                    <i class="bi bi-globe2"></i> Locations
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+                   href="/Profile">
+                    <i class="bi bi-person-fill"></i> Profile
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")</div>
+                    <div style="min-width:0;">
+                        <div class="text-truncate fw-600" style="color:#fff;font-size:.8125rem;">@User.Identity?.Name</div>
+                        <div style="font-size:.7rem;color:rgba(255,255,255,.45);">Signed in</div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="sidebar-link" style="color:#f87171;width:100%;margin-top:4px;">
+                        <i class="bi bi-box-arrow-left"></i> Sign out
+                    </button>
+                </form>
+            </div>
+        </nav>
+
+        @* ── App Shell ───────────────────────────────────── *@
+        <div class="app-shell">
+            <main class="main-content" id="main" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+
+        @* ── Bottom Navigation (mobile) ──────────────────── *@
+        <nav class="bottom-nav" aria-label="Bottom navigation">
+            <a class="bottom-nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")"
+               href="/Dashboard/Index">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Home</span>
+            </a>
+            <a class="bottom-nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "JobAdvertisements" ? "active" : "")"
+               href="/JobAdvertisements">
+                <i class="bi bi-briefcase-fill"></i>
+                <span>Jobs</span>
+            </a>
+            <a class="bottom-nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Companies" ? "active" : "")"
+               href="/Companies">
+                <i class="bi bi-building-fill"></i>
+                <span>Companies</span>
+            </a>
+            <a class="bottom-nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "InterviewQuestions" ? "active" : "")"
+               href="/InterviewQuestions">
+                <i class="bi bi-patch-question-fill"></i>
+                <span>Interview</span>
+            </a>
+            <button class="bottom-nav-item" id="moreBtn">
+                <i class="bi bi-three-dots"></i>
+                <span>More</span>
+            </button>
+        </nav>
+    }
+    else
+    {
+        <div class="app-shell">
+            <main class="main-content" id="main" tabindex="-1" style="margin-left:0;padding:0;">
+                @RenderBody()
+            </main>
+        </div>
+    }
+
+    @* Toast container *@
+    <div id="toast-container" role="status" aria-live="polite"></div>
+
+    <script>
+        // ── Drawer toggle ───────────────────────────────────────
+        (function () {
+            const drawer = document.getElementById('drawer');
+            const overlay = document.getElementById('drawerOverlay');
+            const toggle = document.getElementById('drawerToggle');
+            const close = document.getElementById('drawerClose');
+            const moreBtn = document.getElementById('moreBtn');
+
+            function openDrawer() {
+                drawer?.classList.add('open');
+                overlay?.classList.add('open');
+                toggle?.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+                close?.focus();
+            }
+            function closeDrawer() {
+                drawer?.classList.remove('open');
+                overlay?.classList.remove('open');
+                toggle?.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
+
+            toggle?.addEventListener('click', openDrawer);
+            close?.addEventListener('click', closeDrawer);
+            overlay?.addEventListener('click', closeDrawer);
+            moreBtn?.addEventListener('click', openDrawer);
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && drawer?.classList.contains('open')) { closeDrawer(); toggle?.focus(); }
+            });
+        })();
+
+        // ── Toast helper ────────────────────────────────────────
+        function showToast(message, type = 'success', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill';
+            const i = document.createElement('i');
+            i.className = `bi ${icon}`;
+            i.setAttribute('aria-hidden', 'true');
+            const span = document.createElement('span');
+            span.textContent = message;
+            toast.append(i, ' ', span);
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 300ms'; }, duration);
+            setTimeout(() => toast.remove(), duration + 350);
+        }
+
+        // ── TempData toasts ──────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', function () {
+            @if (TempData["Success"] != null)
+            {
+                    <text>showToast(@Json.Serialize(TempData["Success"]?.ToString()), 'success');</text>
+            }
+            @if (TempData["Error"] != null)
+            {
+                    <text>showToast(@Json.Serialize(TempData["Error"]?.ToString()), 'error');</text>
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

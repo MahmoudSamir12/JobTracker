@@ -1,0 +1,202 @@
+﻿@model JobTracker.Web.Models.PagedViewModel<JobTracker.Web.Models.JobAdvertisementViewModel>
+@{
+    ViewData["Title"] = "Job Advertisements";
+    var jobs = Model?.Items ?? new List<JobTracker.Web.Models.JobAdvertisementViewModel>();
+    var total = Model?.Pagination?.TotalCount ?? jobs.Count;
+    var singlePage = (Model?.Pagination?.TotalPages ?? 1) <= 1;
+    var statuses = new[] { "Seen", "Applied", "Interview", "Offer", "Rejected" };
+}
+
+@functions {
+    static string Badge(string status) => status switch
+    {
+        "Seen" => "badge-seen",
+        "Applied" => "badge-applied",
+        "Interview" => "badge-interview",
+        "Offer" => "badge-offer",
+        "Rejected" => "badge-rejected",
+        _ => "badge-muted"
+    };
+
+    static string Color(string status) => status switch
+    {
+        "Applied" => "#2563eb",
+        "Interview" => "#d97706",
+        "Offer" => "#16a34a",
+        "Rejected" => "#dc2626",
+        _ => "#64748b"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Job Advertisements</h1>
+        <div class="page-subtitle" id="countLabel" aria-live="polite">@total @(total == 1 ? "job" : "jobs") tracked</div>
+    </div>
+    <a href="/JobAdvertisements/Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add job
+    </a>
+</div>
+
+@if (!jobs.Any())
+{
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+        <div class="empty-state-title">No jobs yet</div>
+        <div class="empty-state-text">Add the first job you've seen or applied to. You can update its status as you go.</div>
+        <a href="/JobAdvertisements/Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add your first job
+        </a>
+    </div>
+}
+else
+{
+    <div class="search-wrap">
+        <i class="bi bi-search search-icon" aria-hidden="true"></i>
+        <input type="search" id="searchInput" class="search-input" aria-label="Search jobs"
+               placeholder="Search title, company or location" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="filter-chips" role="group" aria-label="Filter by status">
+        <button type="button" class="chip active" data-status="" aria-pressed="true">
+            All @if (singlePage) {
+            <span class="chip-count">@jobs.Count</span>
+        }
+    </button>
+    @foreach (var s in statuses)
+    {
+        <button type="button" class="chip" data-status="@s" aria-pressed="false">
+            @s @if (singlePage) {
+            <span class="chip-count">@(jobs.Count(j => j.Status.ToString() == s))</span>
+        }
+    </button>
+        }
+</div>
+
+<div class="job-list" id="jobList">
+    @foreach (var job in jobs)
+    {
+        var status = job.Status.ToString();
+        var place = string.Join(", ", new[] { job.CityName, job.CountryName }.Where(x => !string.IsNullOrEmpty(x)));
+        <article class="card job-card" style="border-left:4px solid @Color(status);"
+                 data-status="@status"
+                 data-search="@($"{job.Title} {job.CompanyName} {job.CityName} {job.CountryName}".ToLowerInvariant())">
+            <a href="/JobAdvertisements/Details/@job.Id" class="job-card-link">
+                <div class="job-card-top">
+                    <h2 class="job-title">@job.Title</h2>
+                    <span class="badge @Badge(status)">@job.StatusLabel</span>
+                </div>
+                <div class="job-meta"><i class="bi bi-building-fill" aria-hidden="true"></i> @job.CompanyName</div>
+                @if (!string.IsNullOrEmpty(place) || job.IsRemote)
+                {
+                    <div class="job-meta">
+                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                        @(place + (job.IsRemote ? (string.IsNullOrEmpty(place) ? "Remote" : " · Remote") : ""))
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(job.SalaryRange))
+                {
+                    <div class="job-meta"><i class="bi bi-cash-stack" aria-hidden="true"></i> @job.SalaryRange</div>
+                }
+                @if (job.Sources.Any())
+                {
+                    <div class="job-meta">
+                        <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+                        @(string.Join(", ", job.Sources.Select(s => s.SourceName)))
+                    </div>
+                }
+            </a>
+            <div class="job-card-actions">
+                @{
+                    var firstUrl = job.Sources.Select(s => s.Url).FirstOrDefault(u => !string.IsNullOrEmpty(u));
+                }
+                @if (!string.IsNullOrEmpty(firstUrl))
+                {
+                    <a href="@firstUrl" target="_blank" rel="noopener" class="btn btn-outline btn-sm" aria-label="Open the job post for @job.Title">
+                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open post
+                    </a>
+                }
+                <span style="flex:1;"></span>
+                <a href="/JobAdvertisements/Edit/@job.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @job.Title">
+                    <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                </a>
+                <button type="button" class="btn btn-outline-danger btn-sm btn-icon"
+                        data-delete data-id="@job.Id" data-name="@job.Title" aria-label="Delete @job.Title">
+                    <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                </button>
+            </div>
+        </article>
+    }
+</div>
+
+<div class="empty-state" id="noMatch" hidden>
+    <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+    <div class="empty-state-title">No jobs match</div>
+    <div class="empty-state-text">Try another status or search term.</div>
+</div>
+
+<partial name="_pagination" model="Model.Pagination" />
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const input = document.getElementById('searchInput');
+            const chips = Array.from(document.querySelectorAll('.chip[data-status]'));
+            const cards = Array.from(document.querySelectorAll('.job-card'));
+            const label = document.getElementById('countLabel');
+            const none = document.getElementById('noMatch');
+            let status = '';
+
+            function apply() {
+                const term = (input?.value || '').trim().toLowerCase();
+                let shown = 0;
+                cards.forEach(c => {
+                    const ok = (!status || c.dataset.status === status) && (!term || c.dataset.search.includes(term));
+                    c.hidden = !ok;
+                    if (ok) shown++;
+                });
+                label.textContent = shown + (shown === 1 ? ' job' : ' jobs') + ' shown';
+                none.hidden = shown !== 0;
+            }
+
+            input?.addEventListener('input', apply);
+            chips.forEach(chip => chip.addEventListener('click', () => {
+                status = chip.dataset.status;
+                chips.forEach(c => {
+                    const on = c === chip;
+                    c.classList.toggle('active', on);
+                    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                apply();
+            }));
+
+            document.addEventListener('click', e => {
+                const btn = e.target.closest('[data-delete]');
+                if (!btn) return;
+                Swal.fire({
+                    title: `Delete ${btn.dataset.name}?`,
+                    text: 'This can\'t be undone.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    confirmButtonText: 'Delete job',
+                    cancelButtonText: 'Keep it'
+                }).then(r => {
+                    if (!r.isConfirmed) return;
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/JobAdvertisements/Delete/' + encodeURIComponent(btn.dataset.id);
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                    if (token) {
+                        const t = document.createElement('input');
+                        t.type = 'hidden'; t.name = '__RequestVerificationToken'; t.value = token.value;
+                        form.appendChild(t);
+                    }
+                    document.body.appendChild(form);
+                    form.submit();
+                });
+            });
+        })();
+    </script>
+}

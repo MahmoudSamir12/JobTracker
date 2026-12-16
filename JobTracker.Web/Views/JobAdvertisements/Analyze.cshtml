@@ -1,0 +1,330 @@
+﻿@Html.AntiForgeryToken()
+@{
+    ViewData["Title"] = "AI Job Analyzer";
+    string jobTitle = ViewBag.JobTitle ?? "";
+    string jobDesc = ViewBag.JobDescription ?? "";
+}
+
+<div class="d-flex align-items-center gap-2 mb-4">
+    <a asp-action="Index" class="btn btn-outline-dark btn-sm">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-robot me-2 text-primary"></i>AI Job Analyzer
+    </h4>
+</div>
+
+<div class="row g-4">
+    <!-- Input panel -->
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-clipboard-text me-2"></i>Paste Job Description
+            </div>
+            <div class="card-body d-flex flex-column gap-3">
+                <div>
+                    <label class="form-label fw-semibold">Job Title</label>
+                    <input id="jobTitle" class="form-control"
+                           value="@jobTitle"
+                           placeholder="e.g. Senior .NET Developer" />
+                </div>
+                <div class="flex-grow-1">
+                    <label class="form-label fw-semibold">Job Description / Requirements</label>
+                    <textarea id="jobDescription" class="form-control" rows="14"
+                              placeholder="Paste the full job description here…">@jobDesc</textarea>
+                </div>
+                <button id="analyzeBtn" class="btn btn-dark w-100">
+                    <i class="bi bi-magic me-2"></i>Analyze & Generate Questions
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Output panel -->
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-check me-2"></i>AI Analysis Results</span>
+                <button id="copyBtn" class="btn btn-sm btn-outline-secondary d-none">
+                    <i class="bi bi-copy me-1"></i>Copy All
+                </button>
+            </div>
+            <div class="card-body">
+
+                <!-- Idle state -->
+                <div id="idleState" class="text-center text-muted py-5">
+                    <i class="bi bi-robot" style="font-size:3rem;opacity:0.3;"></i>
+                    <p class="mt-3">Paste a job description on the left<br>and click Analyze to get started.</p>
+                </div>
+
+                <!-- Loading state -->
+                <div id="loadingState" class="text-center py-5 d-none">
+                    <div class="spinner-border text-primary mb-3" role="status"></div>
+                    <p class="text-muted" id="loadingMessage">Reading job requirements…</p>
+                </div>
+
+                <!-- Results -->
+                <div id="resultsState" class="d-none">
+
+                    <!-- Summary -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary mb-2">
+                            <i class="bi bi-info-circle me-1"></i>Job Summary
+                        </h6>
+                        <div id="jobSummary" class="alert alert-light border-0 bg-light rounded-3"></div>
+                    </div>
+
+                    <!-- Key skills -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-success mb-2">
+                            <i class="bi bi-tags me-1"></i>Key Skills Required
+                        </h6>
+                        <div id="keySkills" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Interview questions -->
+                    <div>
+                        <h6 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-patch-question me-1"></i>Predicted Interview Questions
+                        </h6>
+                        <div id="interviewQuestions"></div>
+                    </div>
+                </div>
+
+                <!-- Error state -->
+                <div id="errorState" class="d-none">
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <span id="errorMessage"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const analyzeBtn      = document.getElementById('analyzeBtn');
+        const copyBtn         = document.getElementById('copyBtn');
+        const jobTitle        = document.getElementById('jobTitle');
+        const jobDescription  = document.getElementById('jobDescription');
+        const idleState       = document.getElementById('idleState');
+        const loadingState    = document.getElementById('loadingState');
+        const loadingMessage  = document.getElementById('loadingMessage');
+        const resultsState    = document.getElementById('resultsState');
+        const errorState      = document.getElementById('errorState');
+        const errorMessage    = document.getElementById('errorMessage');
+
+        // Loading messages to cycle through while waiting
+        const loadingMessages = [
+            'Reading job requirements…',
+            'Identifying key skills…',
+            'Generating interview questions…',
+            'Almost ready…'
+        ];
+
+        function showState(state) {
+            idleState   .classList.add('d-none');
+            loadingState.classList.add('d-none');
+            resultsState.classList.add('d-none');
+            errorState  .classList.add('d-none');
+            state       .classList.remove('d-none');
+        }
+
+        analyzeBtn.addEventListener('click', async function () {
+            const title = jobTitle.value.trim();
+            const desc  = jobDescription.value.trim();
+
+            if (!desc) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Missing Description',
+                    text: 'Please paste a job description first.',
+                    confirmButtonColor: '#0f172a'
+                });
+                return;
+            }
+
+            // Show loading
+            showState(loadingState);
+            copyBtn.classList.add('d-none');
+            analyzeBtn.disabled = true;
+
+            // Cycle loading messages
+            let msgIndex = 0;
+            const msgInterval = setInterval(() => {
+                loadingMessage.textContent = loadingMessages[msgIndex % loadingMessages.length];
+                msgIndex++;
+            }, 2000);
+
+            try {
+                const prompt = `You are an expert technical interviewer for software development roles.
+
+        Analyze the following job posting and provide:
+
+        1. A 2-3 sentence summary of what this role is about
+        2. A list of the top 8-10 key technical skills required
+        3. Exactly 12 predicted interview questions that are highly specific to this job's requirements, with brief answers
+
+        Job Title: ${title || 'Software Developer'}
+
+        Job Description:
+        ${desc}
+
+        Respond ONLY with valid JSON in this exact format, nothing else:
+        {
+          "summary": "2-3 sentence summary here",
+          "skills": ["skill1", "skill2", "skill3"],
+          "questions": [
+            {
+              "question": "Question text here?",
+              "answer": "Brief answer here",
+              "category": "Technical/Behavioral/Situational",
+              "difficulty": "Easy/Medium/Hard"
+            }
+          ]
+        }`;
+
+            // Get the antiforgery token
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                       ?? document.cookie.split('; ')
+                          .find(r => r.startsWith('XSRF-TOKEN='))
+                          ?.split('=')[1] ?? '';
+
+            const response = await fetch('/JobAdvertisements/AnalyzeJob', {
+                method:  'POST',
+                headers: {
+                    'Content-Type':       'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({
+                    title:       document.getElementById('jobTitle').value.trim(),
+                    description: document.getElementById('jobDescription').value.trim()
+                })
+            });
+
+                clearInterval(msgInterval);
+
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.status}`);
+                }
+
+                       const responseText = await response.text();
+
+                if (!response.ok) {
+                    let errMsg = 'Unknown error';
+                    try {
+                        const errData = JSON.parse(responseText);
+                        errMsg = errData.error || errMsg;
+                    } catch { }
+                    throw new Error(errMsg);
+                }
+
+                // Server returns the clean JSON directly — just parse it
+                const parsed = JSON.parse(responseText);
+
+                renderResults(parsed);
+                showState(resultsState);
+                copyBtn.classList.remove('d-none');
+
+            } catch (err) {
+                clearInterval(msgInterval);
+                errorMessage.textContent = err.message || 'Something went wrong. Please try again.';
+                showState(errorState);
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        });
+
+        function renderResults(data) {
+            // Summary
+            document.getElementById('jobSummary').textContent = data.summary;
+
+            // Skills as badges
+            const skillsEl = document.getElementById('keySkills');
+            skillsEl.innerHTML = '';
+            (data.skills || []).forEach(skill => {
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-2';
+                badge.style.fontSize = '0.85rem';
+                badge.textContent = skill;
+                skillsEl.appendChild(badge);
+            });
+
+            // Interview questions
+            const questionsEl = document.getElementById('interviewQuestions');
+            questionsEl.innerHTML = '';
+            (data.questions || []).forEach((q, i) => {
+                const diffColor = q.difficulty === 'Easy'
+                    ? 'success' : q.difficulty === 'Hard'
+                    ? 'danger' : 'warning';
+
+                const catColor = q.category === 'Technical'
+                    ? 'primary' : q.category === 'Behavioral'
+                    ? 'info' : 'secondary';
+
+                const div = document.createElement('div');
+                div.className = 'card border-0 bg-light mb-3';
+                div.innerHTML = `
+                    <div class="card-body">
+                        <div class="d-flex align-items-start gap-2 mb-2">
+                            <span class="badge bg-dark rounded-pill" style="min-width:26px;">${i+1}</span>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <span class="badge bg-${catColor}-subtle text-${catColor} border border-${catColor}-subtle">${q.category}</span>
+                                <span class="badge bg-${diffColor}-subtle text-${diffColor} border border-${diffColor}-subtle">${q.difficulty}</span>
+                                <button class="btn btn-sm btn-link text-decoration-none p-0 ms-auto speak-question"
+                                        data-text="${q.question}" style="font-size:0.8rem;">
+                                    <i class="bi bi-volume-up me-1"></i>Listen
+                                </button>
+                            </div>
+                        </div>
+                        <p class="fw-semibold mb-2">${q.question}</p>
+                        <button class="btn btn-sm btn-link text-decoration-none p-0 mb-1"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#ai-answer-${i}">
+                            <i class="bi bi-chevron-down me-1"></i>Show Answer
+                        </button>
+                        <div class="collapse" id="ai-answer-${i}">
+                            <div class="alert alert-white border-start border-4 border-primary mt-1 mb-0">
+                                <p class="mb-0 small">${q.answer}</p>
+                            </div>
+                        </div>
+                    </div>`;
+                questionsEl.appendChild(div);
+            });
+
+            // Wire up speak buttons in results
+            questionsEl.querySelectorAll('.speak-question').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const utt  = new SpeechSynthesisUtterance(this.dataset.text);
+                    utt.lang   = 'en-US';
+                    utt.rate   = 0.9;
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(utt);
+                });
+            });
+        }
+
+        // Copy all results as text
+        copyBtn.addEventListener('click', function () {
+            const summary    = document.getElementById('jobSummary').textContent;
+            const skills     = Array.from(document.getElementById('keySkills').querySelectorAll('span'))
+                                    .map(s => s.textContent).join(', ');
+            const questions  = Array.from(document.getElementById('interviewQuestions')
+                                    .querySelectorAll('.fw-semibold'))
+                                    .map((q, i) => `${i+1}. ${q.textContent}`)
+                                    .join('\n');
+
+            const all = `SUMMARY:\n${summary}\n\nKEY SKILLS:\n${skills}\n\nINTERVIEW QUESTIONS:\n${questions}`;
+
+            navigator.clipboard.writeText(all).then(() => {
+                Swal.fire({
+                    toast: true, position: 'top-end',
+                    icon: 'success', title: 'Copied to clipboard!',
+                    showConfirmButton: false, timer: 2000
+                });
+            });
+        });
+    </script>
+}

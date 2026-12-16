@@ -1,0 +1,118 @@
+﻿@model JobTracker.Web.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+
+    // "Seen" is whatever is left after the other statuses
+    var other = Model.AppliedCount + Model.InterviewCount + Model.OfferCount + Model.RejectedCount;
+    var seenCount = Math.Max(0, Model.TotalJobs - other);
+
+    var steps = new[]
+    {
+        (Label: "Seen",      Color: "#64748b", Icon: "bi-eye-fill",             Count: seenCount),
+        (Label: "Applied",   Color: "#2563eb", Icon: "bi-send-fill",            Count: Model.AppliedCount),
+        (Label: "Interview", Color: "#d97706", Icon: "bi-calendar2-check-fill", Count: Model.InterviewCount),
+        (Label: "Offer",     Color: "#16a34a", Icon: "bi-trophy-fill",          Count: Model.OfferCount),
+        (Label: "Rejected",  Color: "#dc2626", Icon: "bi-x-circle-fill",        Count: Model.RejectedCount),
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <div class="page-subtitle">Your job search at a glance</div>
+    </div>
+    <a href="/JobAdvertisements/Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add job
+    </a>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card stat-total">
+        <i class="bi bi-file-earmark-text-fill stat-card-icon" aria-hidden="true"></i>
+        <div class="stat-card-value">@Model.TotalJobs</div>
+        <div class="stat-card-label">Total jobs</div>
+    </div>
+    <div class="stat-card stat-applied">
+        <i class="bi bi-send-check-fill stat-card-icon" aria-hidden="true"></i>
+        <div class="stat-card-value">@Model.AppliedCount</div>
+        <div class="stat-card-label">Applied</div>
+    </div>
+    <div class="stat-card stat-interview">
+        <i class="bi bi-calendar2-check-fill stat-card-icon" aria-hidden="true"></i>
+        <div class="stat-card-value">@Model.InterviewCount</div>
+        <div class="stat-card-label">Interviews</div>
+    </div>
+    <div class="stat-card stat-offer">
+        <i class="bi bi-trophy-fill stat-card-icon" aria-hidden="true"></i>
+        <div class="stat-card-value">@Model.OfferCount</div>
+        <div class="stat-card-label">Offers</div>
+    </div>
+</div>
+
+<div class="card mb-16">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-arrow-right-circle" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Application pipeline</span>
+    </div>
+    <div class="card-body-sm" style="padding:20px;">
+        <ol class="pipeline-grid">
+            @foreach (var step in steps)
+            {
+                <li class="pipeline-item">
+                    <span class="pipeline-bubble" style="background:@step.Color;" aria-hidden="true">
+                        <i class="bi @step.Icon"></i>
+                    </span>
+                    <span class="pipeline-count">@step.Count</span>
+                    <span class="pipeline-label">@step.Label</span>
+                </li>
+            }
+        </ol>
+    </div>
+</div>
+
+<div class="card mb-16">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-pie-chart" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Status breakdown</span>
+    </div>
+    <div class="card-body">
+        @if (Model.TotalJobs == 0)
+        {
+            <div class="empty-state" style="padding:24px 8px;">
+                <div class="empty-state-title">No jobs yet</div>
+                <div class="empty-state-text">Add a job you've seen or applied to and its status will show here.</div>
+                <a href="/JobAdvertisements/Create" class="btn btn-primary">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="status-bar" role="img"
+                 aria-label="@(string.Join(", ", steps.Where(s => s.Count > 0).Select(s => $"{s.Label} {s.Count}")))">
+                @foreach (var s in steps.Where(s => s.Count > 0))
+                {
+                    var pct = Math.Round(s.Count * 100.0 / Model.TotalJobs, 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    <span style="width:@(pct)%;background:@s.Color;"></span>
+                }
+            </div>
+            <ul class="status-legend">
+                @foreach (var s in steps)
+                {
+                    <li><span class="status-dot" style="background:@s.Color;" aria-hidden="true"></span>@s.Label <strong>@s.Count</strong></li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<div class="stat-grid-2">
+    <a class="mini-stat" href="/Countries">
+        <i class="bi bi-globe2" aria-hidden="true"></i>
+        <span class="mini-stat-value">@Model.TotalCountries</span>
+        <span class="mini-stat-label">Countries tracked</span>
+    </a>
+    <a class="mini-stat" href="/Companies">
+        <i class="bi bi-building" aria-hidden="true"></i>
+        <span class="mini-stat-value">@Model.TotalCompanies</span>
+        <span class="mini-stat-label">Companies</span>
+    </a>
+</div>

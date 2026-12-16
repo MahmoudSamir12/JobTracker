@@ -1,0 +1,48 @@
+﻿@model JobTracker.Web.Models.CreateCountryViewModel
+@{
+    ViewData["Title"] = "Add Country";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Country</h1>
+        <div class="page-subtitle">Add a country, then add its cities</div>
+    </div>
+    <a href="/Countries" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a>
+</div>
+
+<form asp-action="Create" asp-controller="Countries" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-section-title">Country details</div>
+        <div class="form-group">
+            <label asp-for="Name" class="form-label">Name <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. United Arab Emirates" autocomplete="off" required />
+            <span asp-validation-for="Name" class="form-error"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="Code" class="form-label">Code <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="Code" class="form-control" placeholder="e.g. UAE" maxlength="3" autocomplete="off"
+                   style="text-transform:uppercase;" aria-describedby="codeHint" required />
+            <div class="form-hint" id="codeHint">Up to 3 capital letters.</div>
+            <span asp-validation-for="Code" class="form-error"></span>
+        </div>
+        <div class="form-group mb-0">
+            <label asp-for="FlagEmoji" class="form-label">Flag <span class="optional">(optional)</span></label>
+            <input asp-for="FlagEmoji" class="form-control" placeholder="e.g. 🇦🇪" autocomplete="off" />
+            <span asp-validation-for="FlagEmoji" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg" aria-hidden="true"></i> Add country</button>
+        <a href="/Countries" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

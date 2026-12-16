@@ -1,0 +1,157 @@
+﻿@model JobTracker.Web.Models.UserProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+
+    var skills = (Model.Skills ?? "")
+        .Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    var hasCv = Model.Cv != null;
+
+    // What counts towards "profile strength"
+    var checklist = new (string Label, bool Done)[]
+    {
+        ("Add your full name",        !string.IsNullOrWhiteSpace(Model.FullName)),
+        ("Add your job title",        !string.IsNullOrWhiteSpace(Model.JobTitle)),
+        ("Add a phone number",        !string.IsNullOrWhiteSpace(Model.Phone)),
+        ("Add your years of experience", !string.IsNullOrWhiteSpace(Model.YearsOfExp)),
+        ("Link your LinkedIn",        !string.IsNullOrWhiteSpace(Model.LinkedInUrl)),
+        ("Link your GitHub",          !string.IsNullOrWhiteSpace(Model.GitHubUrl)),
+        ("Write a short bio",         !string.IsNullOrWhiteSpace(Model.Bio)),
+        ("List your skills",          skills.Length > 0),
+        ("Upload your CV",            hasCv),
+    };
+    var doneCount = checklist.Count(c => c.Done);
+    var percent = (int)Math.Round(doneCount * 100.0 / checklist.Length);
+    var missing = checklist.Where(c => !c.Done).ToList();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Profile</h1>
+        <div class="page-subtitle">Your details and CV, ready when you apply</div>
+    </div>
+    <a href="/Profile/Edit" class="btn btn-primary btn-sm">
+        <i class="bi bi-pencil-fill" aria-hidden="true"></i> Edit profile
+    </a>
+</div>
+
+<div class="profile-header">
+    <div class="profile-avatar" aria-hidden="true">@Model.Initials</div>
+    <div class="min-w-0">
+        <div class="profile-name">@(string.IsNullOrEmpty(Model.FullName) ? "Add your name" : Model.FullName)</div>
+        @if (!string.IsNullOrEmpty(Model.JobTitle))
+        {
+            <div class="profile-role">@Model.JobTitle</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.YearsOfExp))
+        {
+            <div style="font-size:.8125rem;opacity:.85;margin-top:4px;">
+                <i class="bi bi-clock-history" aria-hidden="true"></i> @Model.YearsOfExp experience
+            </div>
+        }
+    </div>
+</div>
+
+<div class="profile-layout">
+    <div>
+        <partial name="_CvCard" model="Model" />
+
+        @if (!string.IsNullOrWhiteSpace(Model.Bio))
+        {
+            <div class="card mb-16">
+                <div class="card-header">
+                    <span class="card-title"><i class="bi bi-card-text" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>About</span>
+                </div>
+                <div class="card-body" style="white-space:pre-wrap;line-height:1.6;">@Model.Bio</div>
+            </div>
+        }
+
+        @if (skills.Any())
+        {
+            <div class="card mb-16">
+                <div class="card-header">
+                    <span class="card-title"><i class="bi bi-stars" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Skills</span>
+                </div>
+                <div class="card-body">
+                    <ul class="skill-list">
+                        @foreach (var s in skills)
+                        {
+                            <li class="badge badge-primary">@s</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div>
+        <div class="card mb-16">
+            <div class="card-header">
+                <span class="card-title"><i class="bi bi-speedometer2" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Profile strength</span>
+                <strong>@percent%</strong>
+            </div>
+            <div class="card-body">
+                <div class="meter" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" aria-label="Profile strength">
+                    <span style="width:@(percent)%;"></span>
+                </div>
+                @if (missing.Any())
+                {
+                    <ul class="todo-list">
+                        @foreach (var m in missing.Take(4))
+                        {
+                            <li><i class="bi bi-circle" aria-hidden="true"></i> @m.Label</li>
+                        }
+                    </ul>
+                    <p class="form-hint" style="margin-top:10px;"><a href="/Profile/Edit">Complete your profile</a></p>
+                }
+                else
+                {
+                    <p class="todo-list done" style="margin:12px 0 0;"><span class="done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Your profile is complete.</span></p>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-16">
+            <div class="card-header">
+                <span class="card-title"><i class="bi bi-person-lines-fill" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Contact</span>
+            </div>
+            <div class="card-body">
+                <ul class="contact-list">
+                    @if (!string.IsNullOrEmpty(Model.Email))
+                    {
+                        <li>
+                            <i class="bi bi-envelope-fill" aria-hidden="true"></i>
+                            <div><span class="contact-label">Email</span><a href="mailto:@Model.Email">@Model.Email</a></div>
+                        </li>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Phone))
+                    {
+                        <li>
+                            <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                            <div><span class="contact-label">Phone</span><a href="tel:@Model.Phone">@Model.Phone</a></div>
+                        </li>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.LinkedInUrl))
+                    {
+                        <li>
+                            <i class="bi bi-linkedin" aria-hidden="true"></i>
+                            <div><span class="contact-label">LinkedIn</span><a href="@Model.LinkedInUrl" target="_blank" rel="noopener">@Model.LinkedInUrl</a></div>
+                        </li>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.GitHubUrl))
+                    {
+                        <li>
+                            <i class="bi bi-github" aria-hidden="true"></i>
+                            <div><span class="contact-label">GitHub</span><a href="@Model.GitHubUrl" target="_blank" rel="noopener">@Model.GitHubUrl</a></div>
+                        </li>
+                    }
+                </ul>
+                @if (string.IsNullOrEmpty(Model.Email) && string.IsNullOrEmpty(Model.Phone)
+                                && string.IsNullOrEmpty(Model.LinkedInUrl) && string.IsNullOrEmpty(Model.GitHubUrl))
+                {
+                    <p class="text-muted" style="margin:0;">No contact details yet. <a href="/Profile/Edit">Add them</a>.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

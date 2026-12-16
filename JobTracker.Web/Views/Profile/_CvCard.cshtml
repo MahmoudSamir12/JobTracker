@@ -1,0 +1,99 @@
+﻿@model JobTracker.Web.Models.UserProfileViewModel
+@{
+    var cv = Model.Cv;
+}
+
+<div class="card mb-16 cv-card">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-file-earmark-person" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Curriculum vitae</span>
+    </div>
+    <div class="card-body">
+
+        @if (cv != null)
+        {
+            <div class="cv-file">
+                <div class="cv-file-icon" aria-hidden="true">
+                    <i class="bi @(cv.Extension == ".pdf" ? "bi-filetype-pdf" : "bi-filetype-docx")"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="cv-file-name">@cv.DisplayName</div>
+                    <div class="cv-file-meta">@cv.SizeText · Uploaded @cv.UploadedUtc.ToLocalTime().ToString("dd MMM yyyy")</div>
+                </div>
+            </div>
+
+            <div class="cv-actions">
+                @if (cv.CanPreview)
+                {
+                    <a class="btn btn-primary btn-sm" asp-controller="Profile" asp-action="ViewCv" target="_blank" rel="noopener">
+                        <i class="bi bi-eye-fill" aria-hidden="true"></i> View
+                    </a>
+                }
+                <a class="btn btn-outline btn-sm" asp-controller="Profile" asp-action="DownloadCv">
+                    <i class="bi bi-download" aria-hidden="true"></i> Download
+                </a>
+                <button type="button" class="btn btn-outline btn-sm" data-cv-pick>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Replace
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="cvDelete">
+                    <i class="bi bi-trash-fill" aria-hidden="true"></i> Delete
+                </button>
+            </div>
+            @if (!cv.CanPreview)
+            {
+                <div class="form-hint">Word files can't be previewed in the browser. Download it to open it.</div>
+            }
+
+            <form id="cvDeleteForm" method="post" asp-controller="Profile" asp-action="DeleteCv"></form>
+        }
+        else
+        {
+            <button type="button" class="cv-drop" data-cv-pick>
+                <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                <strong>Upload your CV</strong>
+                <span>PDF, DOC or DOCX, up to 5 MB</span>
+            </button>
+        }
+
+        <form id="cvUploadForm" method="post" enctype="multipart/form-data" asp-controller="Profile" asp-action="UploadCv" hidden>
+            <input type="file" id="cvFile" name="cvFile" accept=".pdf,.doc,.docx,application/pdf" aria-label="Choose CV file" />
+        </form>
+        <div class="form-error" id="cvError" role="alert" hidden></div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const input = document.getElementById('cvFile');
+        const form = document.getElementById('cvUploadForm');
+        const err = document.getElementById('cvError');
+        const MAX = 5 * 1024 * 1024;
+        const OK = ['.pdf', '.doc', '.docx'];
+
+        document.querySelectorAll('[data-cv-pick]').forEach(b => b.addEventListener('click', () => input.click()));
+
+        input.addEventListener('change', () => {
+            const f = input.files[0];
+            if (!f) return;
+            const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
+            let msg = '';
+            if (!OK.includes(ext)) msg = 'Only PDF, DOC or DOCX files are allowed.';
+            else if (f.size > MAX) msg = 'The file is larger than 5 MB. Upload a smaller file.';
+            err.hidden = !msg;
+            err.textContent = msg;
+            if (msg) { input.value = ''; return; }
+            form.submit();
+        });
+
+        document.getElementById('cvDelete')?.addEventListener('click', () => {
+            Swal.fire({
+                title: 'Delete your CV?',
+                text: 'You can upload a new one at any time.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Delete CV',
+                cancelButtonText: 'Keep it'
+            }).then(r => { if (r.isConfirmed) document.getElementById('cvDeleteForm').submit(); });
+        });
+    })();
+</script>

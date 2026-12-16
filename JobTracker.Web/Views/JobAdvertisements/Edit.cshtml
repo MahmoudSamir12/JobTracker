@@ -1,0 +1,214 @@
+﻿@model JobTracker.Web.Models.EditJobAdvertisementViewModel
+@{
+    ViewData["Title"] = "Edit Job";
+    var noItems = new SelectList(Array.Empty<string>());
+    var sourceOptions = (Model.JobSources ?? noItems).Cast<SelectListItem>().ToList();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Job</h1>
+        <div class="page-subtitle">Update this job advertisement</div>
+    </div>
+    <a href="/JobAdvertisements" class="btn btn-outline btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<form asp-action="Edit" asp-controller="JobAdvertisements" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-section-title">Job details</div>
+
+        <div class="form-group">
+            <label asp-for="Title" class="form-label">Title <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="Title" class="form-control" placeholder="e.g. Senior .NET Developer" required />
+            <span asp-validation-for="Title" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Status" class="form-label">Status</label>
+            <select asp-for="Status" asp-items="@(Model.Statuses ?? noItems)" class="form-select"></select>
+            <span asp-validation-for="Status" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="CompanyId" class="form-label">Company <span class="required" aria-hidden="true">*</span></label>
+            <select asp-for="CompanyId" asp-items="@(Model.Companies ?? noItems)" class="form-select">
+                <option value="0">Select company</option>
+            </select>
+            <span asp-validation-for="CompanyId" class="form-error"></span>
+        </div>
+
+        <div class="form-check" style="margin-bottom:16px;">
+            <input asp-for="IsRemote" class="form-check-input" type="checkbox" />
+            <label asp-for="IsRemote" class="form-check-label">Remote job</label>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
+            <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
+                <option value="0">Select country</option>
+            </select>
+            <span asp-validation-for="CountryId" class="form-error"></span>
+        </div>
+
+        <div class="form-group mb-0">
+            <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
+            <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
+                <option value="0">Select city</option>
+            </select>
+            <span asp-validation-for="CityId" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title">Salary and dates</div>
+
+        <div class="form-group">
+            <label asp-for="SalaryRange" class="form-label">Salary range <span class="optional">(optional)</span></label>
+            <input asp-for="SalaryRange" class="form-control" placeholder="e.g. $3,000–$5,000 / month" />
+            <span asp-validation-for="SalaryRange" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="PostedDate" class="form-label">Posted date <span class="optional">(optional)</span></label>
+            <input asp-for="PostedDate" class="form-control" type="date" />
+            <span asp-validation-for="PostedDate" class="form-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="AppliedDate" class="form-label">Applied date <span class="optional">(optional)</span></label>
+            <input asp-for="AppliedDate" class="form-control" type="date" />
+            <span asp-validation-for="AppliedDate" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title">Where you found it</div>
+        <div id="sourceRows">
+            @for (int i = 0; i < Model.Sources.Count; i++)
+            {
+                <div class="source-row">
+                    <select name="Sources[@i].JobSourceId" class="form-select" aria-label="Job source">
+                        @foreach (var o in sourceOptions)
+                        {
+                            <option value="@o.Value" selected="@(o.Value == Model.Sources[i].JobSourceId.ToString())">@o.Text</option>
+                        }
+                    </select>
+                    <input name="Sources[@i].Url" value="@Model.Sources[i].Url" class="form-control" type="url" placeholder="Link to the job post" aria-label="Job post link" />
+                    <button type="button" class="btn btn-outline-danger btn-icon" data-remove aria-label="Remove this source">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="addSource" @(sourceOptions.Any() ? "" : "disabled")>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add source
+        </button>
+        @if (!sourceOptions.Any())
+        {
+            <div class="form-hint">No job sources yet. <a href="/JobSources/Create">Add one first</a>.</div>
+        }
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title">Description</div>
+        <div class="form-group mb-0">
+            <label asp-for="Description" class="form-label visually-hidden">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="5" placeholder="Paste the job description or your notes"></textarea>
+            <span asp-validation-for="Description" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg" aria-hidden="true"></i> Save changes
+        </button>
+        <a href="/JobAdvertisements" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+<template id="sourceRowTemplate">
+    <div class="source-row">
+        <select name="Sources[__i__].JobSourceId" class="form-select" aria-label="Job source">
+            @foreach (var o in sourceOptions)
+            {
+                <option value="@o.Value">@o.Text</option>
+            }
+        </select>
+        <input name="Sources[__i__].Url" class="form-control" type="url" placeholder="Link to the job post" aria-label="Job post link" />
+        <button type="button" class="btn btn-outline-danger btn-icon" data-remove aria-label="Remove this source">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // URL that returns the cities of a country. Must return JSON: [{ "id": 1, "name": "Cairo" }]
+        // (or [{ "value": "1", "text": "Cairo" }]). Change this if your action is named differently.
+        const CITIES_URL = '/Cities/GetByCountry';
+
+        (function () {
+            // ── Country → City ──────────────────────────────
+            const country = document.getElementById('countrySelect');
+            const city = document.getElementById('citySelect');
+            country.addEventListener('change', async () => {
+                city.innerHTML = '<option value="0">Loading…</option>';
+                city.disabled = true;
+                if (!country.value || country.value === '0') {
+                    city.innerHTML = '<option value="0">Select city</option>';
+                    city.disabled = false;
+                    return;
+                }
+                try {
+                    const r = await fetch(CITIES_URL + '?countryId=' + encodeURIComponent(country.value));
+                    if (!r.ok) throw new Error(r.status);
+                    const items = await r.json();
+                    city.innerHTML = '<option value="0">Select city</option>';
+                    items.forEach(i => {
+                        const o = document.createElement('option');
+                        o.value = i.id ?? i.value;
+                        o.textContent = i.name ?? i.text;
+                        city.appendChild(o);
+                    });
+                } catch {
+                    city.innerHTML = '<option value="0">Couldn\'t load cities</option>';
+                } finally {
+                    city.disabled = false;
+                }
+            });
+
+            // ── Job sources (add / remove rows) ─────────────
+            const rows = document.getElementById('sourceRows');
+            const tpl = document.getElementById('sourceRowTemplate');
+
+            function reindex() {
+                rows.querySelectorAll('.source-row').forEach((row, i) => {
+                    row.querySelectorAll('[name^="Sources["]').forEach(el => {
+                        el.name = el.name.replace(/Sources\[[^\]]*\]/, 'Sources[' + i + ']');
+                    });
+                });
+            }
+
+            document.getElementById('addSource').addEventListener('click', () => {
+                const html = tpl.innerHTML.replaceAll('__i__', rows.children.length);
+                rows.insertAdjacentHTML('beforeend', html);
+                rows.lastElementChild.querySelector('input')?.focus();
+            });
+
+            rows.addEventListener('click', e => {
+                const btn = e.target.closest('[data-remove]');
+                if (!btn) return;
+                btn.closest('.source-row').remove();
+                reindex();
+            });
+        })();
+    </script>
+}

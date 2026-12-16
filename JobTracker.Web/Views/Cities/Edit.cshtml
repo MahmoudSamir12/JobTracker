@@ -1,0 +1,43 @@
+﻿@model JobTracker.Web.Models.EditCityViewModel
+@{
+    ViewData["Title"] = "Edit City";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit City</h1>
+        <div class="page-subtitle">Update the name or country</div>
+    </div>
+    <a href="/Cities" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a>
+</div>
+
+<form asp-action="Edit" asp-controller="Cities" method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-section-title">City details</div>
+        <div class="form-group">
+            <label asp-for="Name" class="form-label">Name <span class="required" aria-hidden="true">*</span></label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. Dubai" autocomplete="off" required />
+            <span asp-validation-for="Name" class="form-error"></span>
+        </div>
+        <div class="form-group mb-0">
+            <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
+            <select asp-for="CountryId" asp-items="Model.Countries" class="form-control">
+                <option value="0">Select a country</option>
+            </select>
+            <span asp-validation-for="CountryId" class="form-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg" aria-hidden="true"></i> Save changes</button>
+        <a href="/Cities" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

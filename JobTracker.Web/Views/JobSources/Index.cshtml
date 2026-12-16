@@ -1,0 +1,87 @@
+﻿@model JobTracker.Web.Models.PagedViewModel<JobTracker.Web.Models.JobSourceViewModel>
+@{
+    ViewData["Title"] = "Job Sources";
+    var list = Model?.Items ?? new List<JobTracker.Web.Models.JobSourceViewModel>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Job Sources</h1>
+        <div class="page-subtitle">Platforms you find jobs on</div>
+    </div>
+    <a href="/JobSources/Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add source
+    </a>
+</div>
+
+@if (!list.Any())
+{
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-diagram-3"></i></div>
+        <div class="empty-state-title">No job sources yet</div>
+        <div class="empty-state-text">Add LinkedIn, Wuzzuf, Bayt or any site where you find jobs.</div>
+        <a href="/JobSources/Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Source
+        </a>
+    </div>
+}
+else
+{
+    <div style="display:flex;flex-direction:column;gap:10px;">
+        @foreach (var source in list)
+        {
+            <div class="card" style="padding:0;">
+                <div style="padding:16px;display:flex;align-items:center;gap:14px;">
+                    <div style="width:42px;height:42px;border-radius:10px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <i class="bi bi-diagram-3-fill" style="color:var(--primary);font-size:18px;"></i>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <div class="fw-700" style="color:var(--text-primary);font-size:.9375rem;">@source.Name</div>
+                        @if (!string.IsNullOrEmpty(source.BaseUrl))
+                        {
+                            <a href="@source.BaseUrl" target="_blank" rel="noopener" class="fs-sm text-truncate" style="display:block;color:var(--primary);max-width:220px;">
+                                <i class="bi bi-link-45deg"></i> @source.BaseUrl
+                            </a>
+                        }
+                    </div>
+                    <div style="display:flex;gap:8px;flex-shrink:0;">
+                        <a href="/JobSources/Edit/@source.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @source.Name">
+                            <i class="bi bi-pencil-fill"></i>
+                        </a>
+                        <button class="btn btn-outline-danger btn-sm btn-icon" aria-label="Delete @source.Name"
+                                data-id="@source.Id" data-name="@source.Name" onclick="deleteSource(this.dataset.id, this.dataset.name)">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <partial name="_pagination" model="Model.Pagination" />
+}
+
+@section Scripts {
+    <script>
+        function deleteSource(id, name) {
+            Swal.fire({
+                title: 'Delete source?',
+                text: `"${name}" will be removed.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Delete',
+            }).then(r => {
+                if (r.isConfirmed) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = `/JobSources/Delete/${id}`;
+                    const inp = document.querySelector('input[name="__RequestVerificationToken"]');
+                    if (inp) { const t = document.createElement('input'); t.type='hidden'; t.name='__RequestVerificationToken'; t.value=inp.value; form.appendChild(t); }
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+    </script>
+}
