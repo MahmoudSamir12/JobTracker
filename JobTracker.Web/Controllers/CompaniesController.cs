@@ -13,29 +13,61 @@ public class CompaniesController : Controller
     private readonly ICompanyService _companyService;
     private readonly ICountryService _countryService;
     private readonly ICityService _cityService;
+    private readonly IJobAdvertisementService _jobService;
     private readonly ILogger<CompaniesController> _logger;
 
     public CompaniesController(
         ICompanyService companyService,
         ICountryService countryService,
         ICityService cityService,
+        IJobAdvertisementService jobService,
         ILogger<CompaniesController> logger)
     {
         _companyService = companyService;
         _countryService = countryService;
         _cityService = cityService;
+        _jobService = jobService;
         _logger = logger;
     }
 
     public async Task<IActionResult> Index(string search = "", int page = 1, CancellationToken ct = default)
     {
         const int pageSize = 10;
+        page = Math.Max(1, page);
+        search = (search ?? "").Trim();
 
-        var result = await _companyService.GetPagedAsync(page, pageSize, search, ct);
+        List<CompanyDto> items;
+        int totalCount;
+
+        if (string.IsNullOrEmpty(search))
+        {
+            var result = await _companyService.GetPagedAsync(page, pageSize, search, ct);
+            items = result.Items.ToList();
+            totalCount = result.TotalCount;
+        }
+        else
+        {
+            // Search across all companies. Every word must appear somewhere in
+            // the name, city, country or address ("silicon oasis" finds
+            // "Dubai Silicon Oasis, Dubai").
+            var all = await _companyService.GetAllAsync(ct);
+            var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            var filtered = all.Where(c =>
+            {
+                var text = $"{c.Name} {c.CityName} {c.CountryName} {c.Address}";
+                return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
+            }).ToList();
+
+            totalCount = filtered.Count;
+            var lastPage = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+            page = Math.Min(page, lastPage);
+            items = filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        }
 
         var viewModel = new PagedViewModel<CompanyViewModel>
         {
-            Items = result.Items.Select(c => new CompanyViewModel
+            Items = items.Select(c => new CompanyViewModel
             {
                 Id = c.Id,
                 Name = c.Name,
@@ -45,7 +77,7 @@ public class CompaniesController : Controller
                 CountryName = c.CountryName,
                 Address = c.Address
             }).ToList(),
-            Pagination = PaginationViewModel.Create(result.TotalCount, page, pageSize)
+            Pagination = PaginationViewModel.Create(totalCount, page, pageSize)
         };
 
         ViewBag.Search = search;
@@ -70,6 +102,19 @@ public class CompaniesController : Controller
         {
             model.Countries = await GetCountriesSelectListAsync(ct);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct);
+            return View(model);
+        }
+
+        model.Name = model.Name.Trim();
+
+        var duplicate = await FindDuplicateAsync(model.Name, model.CityId, null, ct);
+        if (duplicate != null)
+        {
+            ModelState.AddModelError(nameof(model.Name),
+                $"\"{duplicate.Name}\" is already in your companies for this city.");
+            ViewBag.ExistingCompanyId = duplicate.Id;
+            model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
+            model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
             return View(model);
         }
 
@@ -133,6 +178,19 @@ public class CompaniesController : Controller
             return View(model);
         }
 
+        model.Name = model.Name.Trim();
+
+        var duplicate = await FindDuplicateAsync(model.Name, model.CityId, model.Id, ct);
+        if (duplicate != null)
+        {
+            ModelState.AddModelError(nameof(model.Name),
+                $"\"{duplicate.Name}\" is already in your companies for this city.");
+            ViewBag.ExistingCompanyId = duplicate.Id;
+            model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
+            model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
+            return View(model);
+        }
+
         try
         {
             var dto = new UpdateCompanyDto
@@ -181,16 +239,66 @@ public class CompaniesController : Controller
     {
         var company = await _companyService.GetByIdAsync(id, ct);
 
+        // GetByIdAsync does not always fill the city and country names,
+        // so look them up when they are empty.
+        var cityName = company.CityName;
+        var countryName = company.CountryName;
+
+        if (string.IsNullOrWhiteSpace(cityName) || string.IsNullOrWhiteSpace(countryName))
+        {
+            var city = await _cityService.GetByIdAsync(company.CityId, ct);
+            if (string.IsNullOrWhiteSpace(cityName))
+                cityName = city.Name;
+
+            if (string.IsNullOrWhiteSpace(countryName))
+            {
+                var countries = await _countryService.GetAllAsync(ct);
+                countryName = countries.FirstOrDefault(x => x.Id == city.CountryId)?.Name ?? string.Empty;
+            }
+        }
+
         var viewModel = new CompanyViewModel
         {
             Id = company.Id,
             Name = company.Name,
             Website = company.Website,
             Description = company.Description,
-            CityName = company.CityName,
-            CountryName = company.CountryName,
+            CityName = cityName ?? string.Empty,
+            CountryName = countryName ?? string.Empty,
             Address = company.Address
         };
+
+        // Jobs saved for this company, newest first. The page shows them in a "Jobs at ..." card.
+        var relatedJobs = new List<JobAdvertisementViewModel>();
+        try
+        {
+            var allJobs = await _jobService.GetPagedAsync(1, 1000, null, ct);
+            relatedJobs = allJobs.Items
+                .Where(j => j.CompanyId == id)
+                .OrderByDescending(j => j.Id)
+                .Select(j => new JobAdvertisementViewModel
+                {
+                    Id = j.Id,
+                    Title = j.Title,
+                    SalaryRange = j.SalaryRange,
+                    Status = j.Status,
+                    IsRemote = j.IsRemote,
+                    PostedDate = j.PostedDate,
+                    AppliedDate = j.AppliedDate,
+                    CompanyName = j.CompanyName,
+                    CityName = j.CityName,
+                    CountryName = j.CountryName,
+                    NoteCount = j.NoteCount,
+                    Sources = j.Sources
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            // The company page must still open if the jobs list fails.
+            _logger.LogWarning(ex, "Could not load the jobs of company {Id}.", id);
+        }
+        ViewBag.Jobs = relatedJobs;
 
         return View(viewModel);
     }
@@ -225,6 +333,25 @@ public class CompaniesController : Controller
         });
 
         return Json(result);
+    }
+
+    // ---------------------------------------------------------------
+    // Duplicate check: same name (ignoring case, spaces and punctuation)
+    // in the same city. "Emirates NBD" and "emirates-nbd" count as the same.
+    private static string Normalize(string? text) =>
+        new string((text ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+    private async Task<CompanyDto?> FindDuplicateAsync(
+        string name, int cityId, int? excludeId, CancellationToken ct)
+    {
+        var key = Normalize(name);
+        if (key.Length == 0) return null;
+
+        var all = await _companyService.GetAllAsync(ct);
+        return all.FirstOrDefault(c =>
+            c.Id != (excludeId ?? 0) &&
+            c.CityId == cityId &&
+            Normalize(c.Name) == key);
     }
 
     // ---------------------------------------------------------------

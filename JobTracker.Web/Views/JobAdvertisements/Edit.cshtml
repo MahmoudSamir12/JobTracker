@@ -15,11 +15,19 @@
     </a>
 </div>
 
-<form asp-action="Edit" asp-controller="JobAdvertisements" method="post" novalidate>
+<form asp-action="Edit" asp-controller="JobAdvertisements" method="post" class="form-page form-medium" novalidate>
     @Html.AntiForgeryToken()
     <input asp-for="Id" type="hidden" />
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+    @if ((object?)ViewBag.ExistingJobId is int existingJobId)
+    {
+        <a class="duplicate-link" href="/JobAdvertisements/Details/@existingJobId" style="margin-bottom:16px;">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open the existing job
+        </a>
+    }
+
+
 
     <div class="form-section">
         <div class="form-section-title">Job details</div>
@@ -30,18 +38,22 @@
             <span asp-validation-for="Title" class="form-error"></span>
         </div>
 
-        <div class="form-group">
-            <label asp-for="Status" class="form-label">Status</label>
-            <select asp-for="Status" asp-items="@(Model.Statuses ?? noItems)" class="form-select"></select>
-            <span asp-validation-for="Status" class="form-error"></span>
-        </div>
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="Status" class="form-label">Status</label>
+                <select asp-for="Status" asp-items="@(Model.Statuses ?? noItems)" class="form-select"></select>
+                <span asp-validation-for="Status" class="form-error"></span>
+            </div>
 
-        <div class="form-group">
-            <label asp-for="CompanyId" class="form-label">Company <span class="required" aria-hidden="true">*</span></label>
-            <select asp-for="CompanyId" asp-items="@(Model.Companies ?? noItems)" class="form-select">
-                <option value="0">Select company</option>
-            </select>
-            <span asp-validation-for="CompanyId" class="form-error"></span>
+            <div class="form-group">
+                <label asp-for="CompanyId" class="form-label">Company <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="CompanyId" asp-items="@(Model.Companies ?? noItems)" class="form-select" id="companySelect"
+                        data-combo data-combo-placeholder="Search companies…" data-combo-empty="No company matches"
+                        data-combo-add-url="/Companies/Create" data-combo-add-text="Add a new company">
+                    <option value="0">Select company</option>
+                </select>
+                <span asp-validation-for="CompanyId" class="form-error"></span>
+            </div>
         </div>
 
         <div class="form-check" style="margin-bottom:16px;">
@@ -49,20 +61,27 @@
             <label asp-for="IsRemote" class="form-check-label">Remote job</label>
         </div>
 
-        <div class="form-group">
-            <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
-            <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
-                <option value="0">Select country</option>
-            </select>
-            <span asp-validation-for="CountryId" class="form-error"></span>
+        <div class="form-row form-row-2 row-flush">
+            <div class="form-group">
+                <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
+                    <option value="0">Select country</option>
+                </select>
+                <span asp-validation-for="CountryId" class="form-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
+                    <option value="0">Select city</option>
+                </select>
+                <span asp-validation-for="CityId" class="form-error"></span>
+            </div>
         </div>
 
-        <div class="form-group mb-0">
-            <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
-            <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
-                <option value="0">Select city</option>
-            </select>
-            <span asp-validation-for="CityId" class="form-error"></span>
+        <div class="form-hint location-hint" id="locationHint" hidden>
+            Country and city are kept as you set them.
+            <button type="button" class="q-link" id="useCompanyLocation">Use the company's location</button>
         </div>
     </div>
 
@@ -75,18 +94,21 @@
             <span asp-validation-for="SalaryRange" class="form-error"></span>
         </div>
 
-        <div class="form-group">
-            <label asp-for="PostedDate" class="form-label">Posted date <span class="optional">(optional)</span></label>
-            <input asp-for="PostedDate" class="form-control" type="date" />
-            <span asp-validation-for="PostedDate" class="form-error"></span>
-        </div>
+        <div class="form-row form-row-2 row-flush">
+            <div class="form-group">
+                <label asp-for="PostedDate" class="form-label">Posted date <span class="optional">(optional)</span></label>
+                <input asp-for="PostedDate" class="form-control" type="date" />
+                <span asp-validation-for="PostedDate" class="form-error"></span>
+            </div>
 
-        <div class="form-group">
-            <label asp-for="AppliedDate" class="form-label">Applied date <span class="optional">(optional)</span></label>
-            <input asp-for="AppliedDate" class="form-control" type="date" />
-            <span asp-validation-for="AppliedDate" class="form-error"></span>
+            <div class="form-group">
+                <label asp-for="AppliedDate" class="form-label">Applied date <span class="optional">(optional)</span></label>
+                <input asp-for="AppliedDate" class="form-control" type="date" />
+                <span asp-validation-for="AppliedDate" class="form-error"></span>
+            </div>
         </div>
     </div>
+
 
     <div class="form-section">
         <div class="form-section-title">Where you found it</div>
@@ -125,6 +147,8 @@
         </div>
     </div>
 
+
+
     <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-lg">
             <i class="bi bi-check-lg" aria-hidden="true"></i> Save changes
@@ -150,25 +174,34 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/combo.js" asp-append-version="true"></script>
     <script>
         // URL that returns the cities of a country. Must return JSON: [{ "id": 1, "name": "Cairo" }]
         // (or [{ "value": "1", "text": "Cairo" }]). Change this if your action is named differently.
         const CITIES_URL = '/Cities/GetByCountry';
 
         (function () {
-            // ── Country → City ──────────────────────────────
+            // ── Country → City, and filling them from the company ──
+            const company = document.getElementById('companySelect');
             const country = document.getElementById('countrySelect');
             const city = document.getElementById('citySelect');
-            country.addEventListener('change', async () => {
+            const hint = document.getElementById('locationHint');
+
+            // true once the country/city were chosen by hand (or came with the form),
+            // so picking a company never overwrites them silently.
+            let touched = country.value !== '' && country.value !== '0';
+            let companyLocation = null;
+
+            async function loadCities(countryId, selectedId) {
                 city.innerHTML = '<option value="0">Loading…</option>';
                 city.disabled = true;
-                if (!country.value || country.value === '0') {
+                if (!countryId || countryId === '0') {
                     city.innerHTML = '<option value="0">Select city</option>';
                     city.disabled = false;
                     return;
                 }
                 try {
-                    const r = await fetch(CITIES_URL + '?countryId=' + encodeURIComponent(country.value));
+                    const r = await fetch(CITIES_URL + '?countryId=' + encodeURIComponent(countryId));
                     if (!r.ok) throw new Error(r.status);
                     const items = await r.json();
                     city.innerHTML = '<option value="0">Select city</option>';
@@ -178,12 +211,47 @@
                         o.textContent = i.name ?? i.text;
                         city.appendChild(o);
                     });
+                    if (selectedId) city.value = String(selectedId);
                 } catch {
                     city.innerHTML = '<option value="0">Couldn\'t load cities</option>';
                 } finally {
                     city.disabled = false;
                 }
+            }
+
+            async function applyCompanyLocation() {
+                if (!companyLocation) return;
+                country.value = String(companyLocation.countryId);
+                await loadCities(country.value, companyLocation.cityId);
+                touched = false;
+                hint.hidden = true;
+            }
+
+            country.addEventListener('change', async () => {
+                touched = true;
+                hint.hidden = true;
+                await loadCities(country.value);
             });
+            city.addEventListener('change', () => { touched = true; hint.hidden = true; });
+
+            company.addEventListener('change', async () => {
+                hint.hidden = true;
+                companyLocation = null;
+                if (!company.value || company.value === '0') return;
+                try {
+                    const r = await fetch('/JobAdvertisements/GetCompanyLocation?id=' + encodeURIComponent(company.value));
+                    if (!r.ok) return;
+                    companyLocation = await r.json();
+                } catch { return; }
+
+                if (!touched) {
+                    await applyCompanyLocation();
+                } else {
+                    hint.hidden = false;   // keep the user's choice, offer the company's location
+                }
+            });
+
+            document.getElementById('useCompanyLocation').addEventListener('click', applyCompanyLocation);
 
             // ── Job sources (add / remove rows) ─────────────
             const rows = document.getElementById('sourceRows');

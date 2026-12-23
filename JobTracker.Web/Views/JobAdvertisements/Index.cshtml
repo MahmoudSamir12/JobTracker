@@ -3,8 +3,10 @@
     ViewData["Title"] = "Job Advertisements";
     var jobs = Model?.Items ?? new List<JobTracker.Web.Models.JobAdvertisementViewModel>();
     var total = Model?.Pagination?.TotalCount ?? jobs.Count;
-    var singlePage = (Model?.Pagination?.TotalPages ?? 1) <= 1;
     var statuses = new[] { "Seen", "Applied", "Interview", "Offer", "Rejected" };
+    string search = (ViewBag.Search as string) ?? "";
+    string current = (ViewBag.CurrentStatus as object)?.ToString() ?? "";
+    var filtering = !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(current);
 }
 
 @functions {
@@ -26,19 +28,32 @@
         "Rejected" => "#dc2626",
         _ => "#64748b"
     };
+
+    static string ListUrl(string? status, string? search)
+    {
+        var q = new List<string>();
+        if (!string.IsNullOrEmpty(status)) q.Add("status=" + Uri.EscapeDataString(status));
+        if (!string.IsNullOrEmpty(search)) q.Add("search=" + Uri.EscapeDataString(search));
+        return "/JobAdvertisements" + (q.Count > 0 ? "?" + string.Join("&", q) : "");
+    }
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-title">Job Advertisements</h1>
-        <div class="page-subtitle" id="countLabel" aria-live="polite">@total @(total == 1 ? "job" : "jobs") tracked</div>
+        <div class="page-subtitle" id="countLabel" aria-live="polite">@total @(total == 1 ? "job" : "jobs")@(filtering ? " found" : " tracked")</div>
     </div>
-    <a href="/JobAdvertisements/Create" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add job
-    </a>
+    <div class="header-actions">
+        <a href="/JobAdvertisements/Analyze" class="btn btn-outline btn-sm">
+            <i class="bi bi-stars" aria-hidden="true"></i> AI analyzer
+        </a>
+        <a href="/JobAdvertisements/Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add job
+        </a>
+    </div>
 </div>
 
-@if (!jobs.Any())
+@if (!jobs.Any() && !filtering)
 {
     <div class="empty-state">
         <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
@@ -51,125 +66,134 @@
 }
 else
 {
-    <div class="search-wrap">
+    <form method="get" action="/JobAdvertisements" class="search-wrap" role="search" id="liveSearch">
         <i class="bi bi-search search-icon" aria-hidden="true"></i>
-        <input type="search" id="searchInput" class="search-input" aria-label="Search jobs"
-               placeholder="Search title, company or location" autocomplete="off" spellcheck="false" />
-    </div>
+        <input type="search" name="search" value="@search" class="search-input" aria-label="Search all jobs"
+               placeholder="Search all jobs: title, company, location or source" autocomplete="off" spellcheck="false" />
+        @if (!string.IsNullOrEmpty(current))
+        {
+            <input type="hidden" name="status" value="@current" />
+        }
+    </form>
 
-    <div class="filter-chips" role="group" aria-label="Filter by status">
-        <button type="button" class="chip active" data-status="" aria-pressed="true">
-            All @if (singlePage) {
-            <span class="chip-count">@jobs.Count</span>
-        }
-    </button>
-    @foreach (var s in statuses)
-    {
-        <button type="button" class="chip" data-status="@s" aria-pressed="false">
-            @s @if (singlePage) {
-            <span class="chip-count">@(jobs.Count(j => j.Status.ToString() == s))</span>
-        }
-    </button>
-        }
-</div>
+    <div id="results">
+        <div class="filter-chips" role="group" aria-label="Filter by status">
+            <a class="chip @(string.IsNullOrEmpty(current) ? "active" : "")" href="@ListUrl(null, search)"
+               aria-current="@(string.IsNullOrEmpty(current) ? "true" : null)">All</a>
+            @foreach (var st in statuses)
+            {
+                <a class="chip @(current == st ? "active" : "")" href="@ListUrl(st, search)"
+                   aria-current="@(current == st ? "true" : null)">@st</a>
+            }
+        </div>
 
-<div class="job-list" id="jobList">
-    @foreach (var job in jobs)
-    {
-        var status = job.Status.ToString();
-        var place = string.Join(", ", new[] { job.CityName, job.CountryName }.Where(x => !string.IsNullOrEmpty(x)));
-        <article class="card job-card" style="border-left:4px solid @Color(status);"
-                 data-status="@status"
-                 data-search="@($"{job.Title} {job.CompanyName} {job.CityName} {job.CountryName}".ToLowerInvariant())">
-            <a href="/JobAdvertisements/Details/@job.Id" class="job-card-link">
-                <div class="job-card-top">
-                    <h2 class="job-title">@job.Title</h2>
-                    <span class="badge @Badge(status)">@job.StatusLabel</span>
-                </div>
-                <div class="job-meta"><i class="bi bi-building-fill" aria-hidden="true"></i> @job.CompanyName</div>
-                @if (!string.IsNullOrEmpty(place) || job.IsRemote)
-                {
-                    <div class="job-meta">
-                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
-                        @(place + (job.IsRemote ? (string.IsNullOrEmpty(place) ? "Remote" : " · Remote") : ""))
-                    </div>
-                }
-                @if (!string.IsNullOrEmpty(job.SalaryRange))
-                {
-                    <div class="job-meta"><i class="bi bi-cash-stack" aria-hidden="true"></i> @job.SalaryRange</div>
-                }
-                @if (job.Sources.Any())
-                {
-                    <div class="job-meta">
-                        <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
-                        @(string.Join(", ", job.Sources.Select(s => s.SourceName)))
-                    </div>
-                }
-            </a>
-            <div class="job-card-actions">
-                @{
-                    var firstUrl = job.Sources.Select(s => s.Url).FirstOrDefault(u => !string.IsNullOrEmpty(u));
-                }
-                @if (!string.IsNullOrEmpty(firstUrl))
-                {
-                    <a href="@firstUrl" target="_blank" rel="noopener" class="btn btn-outline btn-sm" aria-label="Open the job post for @job.Title">
-                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open post
-                    </a>
-                }
-                <span style="flex:1;"></span>
-                <a href="/JobAdvertisements/Edit/@job.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @job.Title">
-                    <i class="bi bi-pencil-fill" aria-hidden="true"></i>
-                </a>
-                <button type="button" class="btn btn-outline-danger btn-sm btn-icon"
-                        data-delete data-id="@job.Id" data-name="@job.Title" aria-label="Delete @job.Title">
-                    <i class="bi bi-trash-fill" aria-hidden="true"></i>
-                </button>
+        @if (!jobs.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-search" aria-hidden="true"></i></div>
+                <div class="empty-state-title">No jobs match</div>
+                <div class="empty-state-text">Try another word or status. Search covers all your jobs, not only this page.</div>
+                <a href="/JobAdvertisements" class="btn btn-outline">Clear search and filters</a>
             </div>
-        </article>
-    }
-</div>
+        }
+        else
+        {
+            <div class="job-list" id="jobList">
+                @foreach (var job in jobs)
+                {
+                    var status = job.Status.ToString();
+                    var place = string.Join(", ", new[] { job.CityName, job.CountryName }.Where(x => !string.IsNullOrEmpty(x)));
+                    <article class="card job-card" style="border-left:4px solid @Color(status);">
+                        <a href="/JobAdvertisements/Details/@job.Id" class="job-card-link">
+                            <div class="job-card-top">
+                                <h2 class="job-title">@job.Title</h2>
+                                <span class="badge @Badge(status)">@job.StatusLabel</span>
+                            </div>
+                            <div class="job-meta"><i class="bi bi-building-fill" aria-hidden="true"></i> @job.CompanyName</div>
+                            @if (!string.IsNullOrEmpty(place) || job.IsRemote)
+                            {
+                                <div class="job-meta">
+                                    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                                    @(place + (job.IsRemote ? (string.IsNullOrEmpty(place) ? "Remote" : " · Remote") : ""))
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(job.SalaryRange))
+                            {
+                                <div class="job-meta"><i class="bi bi-cash-stack" aria-hidden="true"></i> @job.SalaryRange</div>
+                            }
+                            @if (job.Sources.Any())
+                            {
+                                <div class="job-meta">
+                                    <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+                                    @(string.Join(", ", job.Sources.Select(s => s.SourceName)))
+                                </div>
+                            }
+                        </a>
+                        <div class="job-card-actions">
+                            <a href="/JobAdvertisements/Details/@job.Id" class="btn btn-primary btn-sm" aria-label="View @job.Title">
+                                <i class="bi bi-eye-fill" aria-hidden="true"></i> View
+                            </a>
+                            <a href="/JobAdvertisements/Analyze/@job.Id" class="btn btn-outline btn-sm" aria-label="Analyze @job.Title with AI">
+                                <i class="bi bi-stars" aria-hidden="true"></i> Analyze
+                            </a>
+                            @foreach (var src in job.Sources.Where(x => !string.IsNullOrEmpty(x.Url)))
+                            {
+                                <a href="@src.Url" target="_blank" rel="noopener" class="btn btn-outline btn-sm"
+                                   aria-label="Open @job.Title on @src.SourceName">
+                                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> @src.SourceName
+                                </a>
+                            }
+                            <span style="flex:1;"></span>
+                            <a href="/JobAdvertisements/Edit/@job.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @job.Title">
+                                <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-icon"
+                                    data-delete data-id="@job.Id" data-name="@job.Title" aria-label="Delete @job.Title">
+                                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </article>
+                }
+            </div>
 
-<div class="empty-state" id="noMatch" hidden>
-    <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
-    <div class="empty-state-title">No jobs match</div>
-    <div class="empty-state-text">Try another status or search term.</div>
-</div>
-
-<partial name="_pagination" model="Model.Pagination" />
+            <partial name="_pagination" model="Model.Pagination" />
+        }
+    </div>
 }
 
 @section Scripts {
     <script>
         (function () {
-            const input = document.getElementById('searchInput');
-            const chips = Array.from(document.querySelectorAll('.chip[data-status]'));
-            const cards = Array.from(document.querySelectorAll('.job-card'));
-            const label = document.getElementById('countLabel');
-            const none = document.getElementById('noMatch');
-            let status = '';
-
-            function apply() {
-                const term = (input?.value || '').trim().toLowerCase();
-                let shown = 0;
-                cards.forEach(c => {
-                    const ok = (!status || c.dataset.status === status) && (!term || c.dataset.search.includes(term));
-                    c.hidden = !ok;
-                    if (ok) shown++;
-                });
-                label.textContent = shown + (shown === 1 ? ' job' : ' jobs') + ' shown';
-                none.hidden = shown !== 0;
-            }
-
-            input?.addEventListener('input', apply);
-            chips.forEach(chip => chip.addEventListener('click', () => {
-                status = chip.dataset.status;
-                chips.forEach(c => {
-                    const on = c === chip;
-                    c.classList.toggle('active', on);
-                    c.setAttribute('aria-pressed', on ? 'true' : 'false');
-                });
-                apply();
-            }));
+            // Live search: wait 300 ms after the last key, then reload only the results.
+            (function () {
+                const form = document.getElementById('liveSearch');
+                if (!form) return;
+                const input = form.querySelector('input[name="search"]');
+                let timer, ctrl;
+                async function run() {
+                    const params = new URLSearchParams(new FormData(form));
+                    if (!(params.get('search') || '').trim()) params.delete('search');
+                    const qs = params.toString();
+                    const url = form.getAttribute('action') + (qs ? '?' + qs : '');
+                    if (ctrl) ctrl.abort();
+                    ctrl = new AbortController();
+                    try {
+                        const res = await fetch(url, { signal: ctrl.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!res.ok) throw new Error('bad response');
+                        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                        const next = doc.getElementById('results');
+                        if (!next) throw new Error('no results block');
+                        document.getElementById('results').replaceWith(next);
+                        const label = doc.getElementById('countLabel');
+                        if (label) document.getElementById('countLabel').textContent = label.textContent;
+                        history.replaceState(null, '', url);
+                    } catch (err) {
+                        if (err.name !== 'AbortError') form.submit();
+                    }
+                }
+                input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
+                form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); run(); });
+            })();
 
             document.addEventListener('click', e => {
                 const btn = e.target.closest('[data-delete]');

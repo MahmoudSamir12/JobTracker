@@ -19,15 +19,35 @@
         <h1 class="page-title">@job.Title</h1>
         <div class="page-subtitle">@job.CompanyName</div>
     </div>
-    <a href="/JobAdvertisements" class="btn btn-outline btn-sm">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
-    </a>
+    <div class="header-actions">
+        <a href="/JobAdvertisements/Analyze/@job.Id" class="btn btn-outline btn-sm">
+            <i class="bi bi-stars" aria-hidden="true"></i> Analyze
+        </a>
+        <a href="/JobAdvertisements" class="btn btn-outline btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+        </a>
+    </div>
 </div>
 
 <div class="detail-status" style="background:@color;">
     <span>Status</span>
     <strong>@job.StatusLabel</strong>
 </div>
+
+<form method="post" action="/JobAdvertisements/UpdateStatus" class="card mb-16 status-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@job.Id" />
+    <div class="card-body status-row">
+        <label class="form-label" for="statusSelect" style="margin:0;">Change status</label>
+        <select id="statusSelect" name="status" class="form-select">
+            @foreach (var st in new[] { "Seen", "Applied", "Interview", "Offer", "Rejected" })
+            {
+                <option value="@st" selected="@(st == status)">@st</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Save status</button>
+    </div>
+</form>
 
 <div class="card mb-16">
     <div class="card-body">
@@ -95,6 +115,48 @@
     </div>
 }
 
+<div class="card mb-16">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-journal-text" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Notes (@Model.Notes.Count)</span>
+    </div>
+    <div class="card-body">
+        <form method="post" action="/JobAdvertisements/AddNote" class="note-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="jobId" value="@job.Id" />
+            <label class="form-label" for="noteContent">Add a note</label>
+            <textarea id="noteContent" name="content" class="form-control" rows="3" maxlength="2000" required
+                      placeholder="Recruiter name, interview date, follow-up reminder"></textarea>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px;">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add note
+            </button>
+        </form>
+        @if (Model.Notes.Any())
+        {
+            <ul class="note-list">
+                @foreach (var n in Model.Notes.OrderByDescending(x => x.CreatedAt))
+                {
+                    <li>
+                        <div class="note-text">@n.Content</div>
+                        <div class="note-foot">
+                            <span>@n.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                            <form method="post" action="/JobAdvertisements/DeleteNote" data-note-delete>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="noteId" value="@n.Id" />
+                                <input type="hidden" name="jobId" value="@job.Id" />
+                                <button type="submit" class="q-link" style="color:var(--danger);" aria-label="Delete this note">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted" style="margin:14px 0 0;">No notes yet.</p>
+        }
+    </div>
+</div>
+
 <div class="form-actions">
     <a href="/JobAdvertisements/Edit/@job.Id" class="btn btn-primary btn-lg">
         <i class="bi bi-pencil-fill" aria-hidden="true"></i> Edit job
@@ -107,6 +169,13 @@
 
 @section Scripts {
     <script>
+        document.querySelectorAll('form[data-note-delete]').forEach(f => f.addEventListener('submit', function (e) {
+            if (f.dataset.ok) return;
+            e.preventDefault();
+            Swal.fire({ title: 'Delete this note?', text: 'This can\'t be undone.', icon: 'warning', showCancelButton: true,
+                confirmButtonColor: '#dc2626', confirmButtonText: 'Delete note', cancelButtonText: 'Keep it'
+            }).then(r => { if (r.isConfirmed) { f.dataset.ok = '1'; f.submit(); } });
+        }));
         document.getElementById('deleteJob')?.addEventListener('click', function () {
             const btn = this;
             Swal.fire({

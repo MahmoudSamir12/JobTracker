@@ -14,41 +14,54 @@
     </a>
 </div>
 
-<form asp-action="Create" asp-controller="Companies" method="post" novalidate>
+<form asp-action="Create" asp-controller="Companies" method="post" class="form-page form-medium" novalidate>
     @Html.AntiForgeryToken()
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
 
+
+
     <div class="form-section">
         <div class="form-section-title">Company details</div>
 
-        <div class="form-group">
-            <label asp-for="Name" class="form-label">Name <span class="required" aria-hidden="true">*</span></label>
-            <input asp-for="Name" class="form-control" placeholder="e.g. Microsoft Egypt" autocomplete="organization" required />
-            <span asp-validation-for="Name" class="form-error"></span>
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="Name" class="form-label">Name <span class="required" aria-hidden="true">*</span></label>
+                <input asp-for="Name" class="form-control" placeholder="e.g. Microsoft Egypt" autocomplete="organization" required />
+                <span asp-validation-for="Name" class="form-error"></span>
+                @if ((object?)ViewBag.ExistingCompanyId is int existingCompanyId)
+                {
+                    <a class="duplicate-link" href="/Companies/Details/@existingCompanyId">
+                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open the existing company
+                    </a>
+                }
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Website" class="form-label">Website <span class="optional">(optional)</span></label>
+                <input asp-for="Website" class="form-control" type="url" inputmode="url" placeholder="https://www.company.com" autocomplete="url" />
+                <span asp-validation-for="Website" class="form-error"></span>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label asp-for="Website" class="form-label">Website <span class="optional">(optional)</span></label>
-            <input asp-for="Website" class="form-control" type="url" inputmode="url" placeholder="https://www.company.com" autocomplete="url" />
-            <span asp-validation-for="Website" class="form-error"></span>
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
+                    <option value="0">Select country</option>
+                </select>
+                <span asp-validation-for="CountryId" class="form-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
+                    <option value="0">Select city</option>
+                </select>
+                <span asp-validation-for="CityId" class="form-error"></span>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
-            <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
-                <option value="0">Select country</option>
-            </select>
-            <span asp-validation-for="CountryId" class="form-error"></span>
-        </div>
-
-        <div class="form-group">
-            <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
-            <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
-                <option value="0">Select city</option>
-            </select>
-            <span asp-validation-for="CityId" class="form-error"></span>
-        </div>
 
         <div class="form-group">
             <label asp-for="Description" class="form-label">Description <span class="optional">(optional)</span></label>
@@ -63,6 +76,8 @@
             <span asp-validation-for="Address" class="form-error"></span>
         </div>
     </div>
+
+
 
     <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-lg">

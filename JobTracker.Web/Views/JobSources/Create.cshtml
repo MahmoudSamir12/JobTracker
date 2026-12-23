@@ -13,7 +13,7 @@
     </a>
 </div>
 
-<form asp-action="Create" asp-controller="JobSources" method="post" novalidate>
+<form asp-action="Create" asp-controller="JobSources" method="post" class="form-page" novalidate>
     @Html.AntiForgeryToken()
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>

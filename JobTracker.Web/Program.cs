@@ -77,6 +77,13 @@ try
     //Behind IIS on Somee, the app can't always work that out, so the redirect may do nothing.
     builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
 
+    //Gemini API client for Google Generative AI
+    builder.Services.AddHttpClient("Gemini", client =>
+    {
+        client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+        client.Timeout = TimeSpan.FromSeconds(60);
+    });
+
     var app = builder.Build();
 
     using (var scope = app.Services.CreateScope())

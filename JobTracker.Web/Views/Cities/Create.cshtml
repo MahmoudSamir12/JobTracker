@@ -11,7 +11,7 @@
     <a href="/Cities" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a>
 </div>
 
-<form asp-action="Create" asp-controller="Cities" method="post" novalidate>
+<form asp-action="Create" asp-controller="Cities" method="post" class="form-page" novalidate>
     @Html.AntiForgeryToken()
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>

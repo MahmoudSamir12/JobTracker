@@ -42,21 +42,49 @@ public class JobAdvertisementsController : Controller
         _logger = logger;
     }
 
-    // GET: /JobAdvertisements
+    // GET: /JobAdvertisements?status=Applied&search=developer&page=2
     public async Task<IActionResult> Index(
-    ApplicationStatus? status, int page = 1, CancellationToken ct = default)
+        ApplicationStatus? status, string? search, int page = 1, CancellationToken ct = default)
     {
         const int pageSize = 10;
+        page = Math.Max(1, page);
+        search = search?.Trim();
 
-        var result = await _jobService.GetPagedAsync(page, pageSize, status, ct);
+        PagedViewModel<JobAdvertisementViewModel> viewModel;
 
-        var viewModel = new PagedViewModel<JobAdvertisementViewModel>
+        if (string.IsNullOrEmpty(search))
         {
-            Items = result.Items.Select(MapToViewModel).ToList(),
-            Pagination = PaginationViewModel.Create(result.TotalCount, page, pageSize)
-        };
+            var result = await _jobService.GetPagedAsync(page, pageSize, status, ct);
+
+            viewModel = new PagedViewModel<JobAdvertisementViewModel>
+            {
+                Items = result.Items.Select(MapToViewModel).ToList(),
+                Pagination = PaginationViewModel.Create(result.TotalCount, page, pageSize)
+            };
+        }
+        else
+        {
+            // Search across ALL pages: load the matching-status jobs, filter, then page the result.
+            var all = await _jobService.GetPagedAsync(1, 1000, status, ct);
+
+            bool Has(string? text) =>
+                !string.IsNullOrEmpty(text) &&
+                text.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+            var filtered = all.Items
+                .Where(j => Has(j.Title) || Has(j.CompanyName) || Has(j.CityName) || Has(j.CountryName)
+                            || Has(j.SalaryRange) || j.Sources.Any(s => Has(s.SourceName)))
+                .ToList();
+
+            viewModel = new PagedViewModel<JobAdvertisementViewModel>
+            {
+                Items = filtered.Skip((page - 1) * pageSize).Take(pageSize).Select(MapToViewModel).ToList(),
+                Pagination = PaginationViewModel.Create(filtered.Count, page, pageSize)
+            };
+        }
 
         ViewBag.CurrentStatus = status;
+        ViewBag.Search = search;
         ViewBag.Statuses = Enum.GetValues<ApplicationStatus>();
 
         return View(viewModel);
@@ -102,71 +130,93 @@ public class JobAdvertisementsController : Controller
 
         try
         {
-            var apiKey = _configuration["Groq:ApiKey"] ?? "";
-            if (string.IsNullOrWhiteSpace(apiKey))
-                return StatusCode(500, new { error = "Groq API key is not configured." });
+            var apiKey = (_configuration["Gemini:ApiKey"] ?? "").Trim().Trim('"', '\'');
+            if (string.IsNullOrWhiteSpace(apiKey) ||
+                apiKey.Equals("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+                return StatusCode(500, new { error = "Gemini API key is not configured on this server." });
+
+            // Never log the key itself. Both old (AIza...) and new (AQ....) keys are accepted.
+            _logger.LogInformation("Gemini key loaded, length {Length}.", apiKey.Length);
 
             var client = HttpContext.RequestServices
                 .GetRequiredService<IHttpClientFactory>()
-                .CreateClient("Groq");
+                .CreateClient("Gemini");
 
             var prompt =
                 "You are an expert technical interviewer for .NET software development. " +
-                "Analyze the job posting below. " +
-                "Return ONLY a valid JSON object — no markdown, no explanation.\n\n" +
+                "Analyze the job posting below and return ONLY a valid JSON object. " +
+                "No markdown, no explanation, no text before or after the JSON.\n\n" +
                 $"Job Title: {request.Title ?? "Software Developer"}\n" +
                 $"Job Description:\n{request.Description}\n\n" +
-                "Return exactly this JSON:\n" +
-                "{\"summary\":\"2-3 sentence summary\"," +
-                "\"skills\":[\"skill1\",\"skill2\"]," +
-                "\"questions\":[{\"question\":\"Q?\",\"answer\":\"A\"," +
-                "\"category\":\"Technical\",\"difficulty\":\"Medium\"}]}\n\n" +
-                "Generate exactly 12 questions. " +
-                "category: Technical|Behavioral|Situational. " +
-                "difficulty: Easy|Medium|Hard. " +
-                "Return ONLY JSON, nothing else.";
+                "Return exactly this JSON structure:\n" +
+                "{\n" +
+                "  \"summary\": \"2-3 sentence summary of the role\",\n" +
+                "  \"skills\": [\"skill1\", \"skill2\", \"skill3\"],\n" +
+                "  \"questions\": [\n" +
+                "    {\n" +
+                "      \"question\": \"Interview question?\",\n" +
+                "      \"answer\": \"Concise answer\",\n" +
+                "      \"category\": \"Technical\",\n" +
+                "      \"difficulty\": \"Medium\"\n" +
+                "    }\n" +
+                "  ]\n" +
+                "}\n\n" +
+                "Rules:\n" +
+                "- Generate exactly 12 questions\n" +
+                "- category must be one of: Technical, Behavioral, Situational\n" +
+                "- difficulty must be one of: Easy, Medium, Hard\n" +
+                "- Return ONLY the JSON object, nothing else";
 
+            // Gemini request body
             var promptEncoded = System.Text.Json.JsonSerializer.Serialize(prompt);
-
-            // Groq uses OpenAI-compatible API format
             var bodyJson =
                 "{" +
-                "\"model\":\"llama-3.3-70b-versatile\"," +
-                "\"messages\":[{\"role\":\"user\",\"content\":" + promptEncoded + "}]," +
+                "\"contents\":[{" +
+                "\"parts\":[{\"text\":" + promptEncoded + "}]" +
+                "}]," +
+                "\"generationConfig\":{" +
                 "\"temperature\":0.3," +
-                "\"max_tokens\":2000" +
+                "\"maxOutputTokens\":2000" +
+                "}" +
                 "}";
 
+            _logger.LogInformation("Sending request to Gemini API...");
+
+            // NEW — current stable model (free tier, fast, capable)
+            var endpoint =
+                "v1beta/models/gemini-2.5-flash-lite:generateContent";
+
             var httpContent = new StringContent(
-                bodyJson, System.Text.Encoding.UTF8, "application/json");
+                bodyJson,
+                System.Text.Encoding.UTF8,
+                "application/json");
 
-            // Groq uses Bearer token auth
-            var httpRequest = new HttpRequestMessage(
-                HttpMethod.Post, "openai/v1/chat/completions")
-            {
-                Content = httpContent
-            };
-            httpRequest.Headers.Add("Authorization", $"Bearer {apiKey.Trim()}");
+            // The key goes in a header, as Google documents, not in the URL.
+            using var geminiRequest = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = httpContent };
+            geminiRequest.Headers.Add("x-goog-api-key", apiKey);
 
-            _logger.LogInformation("Sending request to Groq API...");
-
-            var response = await client.SendAsync(httpRequest, ct);
+            var response = await client.SendAsync(geminiRequest, ct);
             var rawBody = await response.Content.ReadAsStringAsync(ct);
 
-            _logger.LogInformation("Groq response {Status}: {Preview}",
+            _logger.LogInformation(
+                "Gemini response {Status}: {Preview}",
                 (int)response.StatusCode,
-                rawBody[..Math.Min(300, rawBody.Length)]);
+                rawBody[..Math.Min(500, rawBody.Length)]);
 
             if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Gemini error {Status}: {Body}",
+                    (int)response.StatusCode, rawBody);
                 return StatusCode((int)response.StatusCode,
-                    new { error = $"Groq API error {(int)response.StatusCode}: {rawBody}" });
+                    new { error = $"Gemini API error {(int)response.StatusCode}: {rawBody}" });
+            }
 
-            // Groq/OpenAI response format
             using var doc = System.Text.Json.JsonDocument.Parse(rawBody);
             var text = doc.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
+                .GetProperty("candidates")[0]
                 .GetProperty("content")
+                .GetProperty("parts")[0]
+                .GetProperty("text")
                 .GetString() ?? "";
 
             var clean = System.Text.RegularExpressions.Regex
@@ -177,8 +227,8 @@ public class JobAdvertisementsController : Controller
         }
         catch (System.Text.Json.JsonException jex)
         {
-            _logger.LogError(jex, "Groq returned unparseable JSON.");
-            return StatusCode(500, new { error = "AI returned invalid format. Try again." });
+            _logger.LogError(jex, "Gemini returned unparseable JSON.");
+            return StatusCode(500, new { error = "AI returned invalid format. Please try again." });
         }
         catch (Exception ex)
         {
@@ -186,6 +236,73 @@ public class JobAdvertisementsController : Controller
             return StatusCode(500, new { error = ex.Message });
         }
     }
+
+    public async Task<IActionResult> TestApi(CancellationToken ct)
+    {
+        try
+        {
+            var apiKey = _configuration["Gemini:ApiKey"];
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return Content("ERROR: Gemini:ApiKey is missing from appsettings.json",
+                    "text/plain");
+
+            IHttpClientFactory? factory = null;
+            try
+            {
+                factory = HttpContext.RequestServices
+                    .GetRequiredService<IHttpClientFactory>();
+            }
+            catch (Exception ex)
+            {
+                return Content(
+                    $"ERROR: IHttpClientFactory not registered.\n{ex.Message}",
+                    "text/plain");
+            }
+
+            var client = factory.CreateClient("Gemini");
+
+            var bodyJson =
+                "{\"contents\":[{\"parts\":[{\"text\":\"Say hello in one word.\"}]}]}";
+
+            var httpContent = new StringContent(
+                bodyJson, System.Text.Encoding.UTF8, "application/json");
+
+            using var testRequest = new HttpRequestMessage(
+                HttpMethod.Post, "v1beta/models/gemini-2.5-flash-lite:generateContent")
+            { Content = httpContent };
+            testRequest.Headers.Add("x-goog-api-key", apiKey.Trim());
+            var response = await client.SendAsync(testRequest, ct);
+
+            var body = await response.Content.ReadAsStringAsync(ct);
+
+            var parts2 = System.Text.Json.JsonDocument.Parse(body)
+                                                        .RootElement
+                                                        .GetProperty("candidates")[0]
+                                                        .GetProperty("content")
+                                                        .GetProperty("parts");
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Status: {(int)response.StatusCode}");
+            sb.AppendLine($"Parts count: {parts2.GetArrayLength()}");
+            int i = 0;
+            foreach (var p in parts2.EnumerateArray())
+            {
+                sb.AppendLine($"\n--- Part {i++} ---");
+                sb.AppendLine(p.ToString()[..Math.Min(200, p.ToString().Length)]);
+            }
+            return Content(sb.ToString(), "text/plain");
+        }
+        catch (Exception ex)
+        {
+            return Content(
+                $"EXCEPTION: {ex.GetType().Name}\n\n" +
+                $"MESSAGE: {ex.Message}\n\n" +
+                $"STACK:\n{ex.StackTrace}",
+                "text/plain");
+        }
+    }
+
 
     public record AnalyzeJobRequest(string? Title, string Description);
 
@@ -207,10 +324,32 @@ public class JobAdvertisementsController : Controller
         return View(viewModel);
     }
 
-    // GET: /JobAdvertisements/Create
-    public async Task<IActionResult> Create(CancellationToken ct)
+    // GET: /JobAdvertisements/GetCompanyLocation?id=5
+    // Used by the Add/Edit job forms to fill in country and city from the chosen company.
+    [HttpGet]
+    public async Task<IActionResult> GetCompanyLocation(int id, CancellationToken ct)
     {
-        var model = new CreateJobAdvertisementViewModel();
+        try
+        {
+            var company = await _companyService.GetByIdAsync(id, ct);
+            var city = await _cityService.GetByIdAsync(company.CityId, ct);
+            return Json(new { countryId = city.CountryId, cityId = company.CityId });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not find the location of company {Id}.", id);
+            return NotFound();
+        }
+    }
+
+    // GET: /JobAdvertisements/Create
+    public async Task<IActionResult> Create(int? companyId, CancellationToken ct)
+    {
+        var model = new CreateJobAdvertisementViewModel
+        {
+            // Opened from a company page ("Add job for this company")
+            CompanyId = companyId ?? 0
+        };
         await PopulateDropdownsAsync(model, ct);
         return View(model);
     }
@@ -228,6 +367,17 @@ public class JobAdvertisementsController : Controller
 
         if (!ModelState.IsValid)
         {
+            await PopulateDropdownsAsync(model, ct);
+            return View(model);
+        }
+
+        model.Title = model.Title.Trim();
+
+        var duplicate = await FindDuplicateJobAsync(model.Title, model.CompanyId, model.Sources, 0, ct);
+        if (duplicate != null)
+        {
+            ModelState.AddModelError(string.Empty, duplicate.Value.Message);
+            ViewBag.ExistingJobId = duplicate.Value.Id;
             await PopulateDropdownsAsync(model, ct);
             return View(model);
         }
@@ -306,6 +456,17 @@ public class JobAdvertisementsController : Controller
 
         if (!ModelState.IsValid)
         {
+            await PopulateDropdownsAsync(model, ct);
+            return View(model);
+        }
+
+        model.Title = model.Title.Trim();
+
+        var duplicate = await FindDuplicateJobAsync(model.Title, model.CompanyId, model.Sources, model.Id, ct);
+        if (duplicate != null)
+        {
+            ModelState.AddModelError(string.Empty, duplicate.Value.Message);
+            ViewBag.ExistingJobId = duplicate.Value.Id;
             await PopulateDropdownsAsync(model, ct);
             return View(model);
         }
@@ -411,6 +572,73 @@ public class JobAdvertisementsController : Controller
     }
 
     // ---------------------------------------------------------------
+    // ---------------------------------------------------------------
+    // Duplicate check for jobs. A job is a duplicate when:
+    //  1. one of its post links is already saved on another job, or
+    //  2. another job at the same company has the same title.
+    private static string NormalizeText(string? text) =>
+        new string((text ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+    private static readonly HashSet<string> TrackingParams = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "trk", "trackingId", "refId", "ref", "fbclid", "gclid", "origin", "from", "src", "source"
+    };
+
+    // Makes two links to the same post compare equal: ignores http/https,
+    // "www.", a trailing slash, #fragments and tracking parameters.
+    private static string NormalizeUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return string.Empty;
+        var text = url.Trim();
+
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri))
+            return text.ToLowerInvariant().TrimEnd('/');
+
+        var host = uri.Host.ToLowerInvariant();
+        if (host.StartsWith("www.")) host = host[4..];
+
+        var kept = uri.Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(part =>
+            {
+                var key = part.Split('=')[0];
+                return !key.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)
+                       && !TrackingParams.Contains(key);
+            })
+            .OrderBy(part => part, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var result = host + uri.AbsolutePath.TrimEnd('/');
+        if (kept.Count > 0) result += "?" + string.Join("&", kept);
+        return result.ToLowerInvariant();
+    }
+
+    private async Task<(int Id, string Message)?> FindDuplicateJobAsync(
+        string title, int companyId, IEnumerable<JobAdSourceInputDto> sources,
+        int excludeId, CancellationToken ct)
+    {
+        var urls = sources
+            .Select(s => NormalizeUrl(s.Url))
+            .Where(u => u.Length > 0)
+            .ToHashSet();
+        var titleKey = NormalizeText(title);
+
+        var all = await _jobService.GetPagedAsync(1, 1000, null, ct);
+
+        foreach (var job in all.Items.Where(j => j.Id != excludeId))
+        {
+            if (job.Sources.Any(s => urls.Contains(NormalizeUrl(s.Url))))
+                return (job.Id,
+                    $"This job post link is already saved on \"{job.Title}\" ({job.CompanyName}).");
+
+            if (job.CompanyId == companyId && titleKey.Length > 0 && NormalizeText(job.Title) == titleKey)
+                return (job.Id,
+                    $"You already have a job called \"{job.Title}\" at {job.CompanyName}.");
+        }
+
+        return null;
+    }
+
     private static JobAdvertisementViewModel MapToViewModel(
         JobAdvertisementDto dto) => new()
         {

@@ -3,19 +3,21 @@
     ViewData["Title"] = "Companies";
     var companies = Model?.Items ?? new List<JobTracker.Web.Models.CompanyViewModel>();
     var total = Model?.Pagination?.TotalCount ?? companies.Count;
+    string search = (ViewBag.Search as string) ?? "";
+    var searching = !string.IsNullOrWhiteSpace(search);
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-title">Companies</h1>
-        <div class="page-subtitle" id="countLabel" aria-live="polite">@total @(total == 1 ? "company" : "companies")</div>
+        <div class="page-subtitle" id="countLabel" aria-live="polite">@total @(total == 1 ? "company" : "companies")@(searching ? " found" : "")</div>
     </div>
     <a href="/Companies/Create" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-lg" aria-hidden="true"></i> Add company
     </a>
 </div>
 
-@if (!companies.Any())
+@if (!companies.Any() && !searching)
 {
     <div class="empty-state">
         <div class="empty-state-icon"><i class="bi bi-building" aria-hidden="true"></i></div>
@@ -28,111 +30,137 @@
 }
 else
 {
-    <div class="search-wrap">
+    <form method="get" action="/Companies" class="search-wrap" role="search" id="liveSearch">
         <i class="bi bi-search search-icon" aria-hidden="true"></i>
-        <input type="search" id="searchInput" class="search-input" aria-label="Search companies"
-               placeholder="Search by name, city or country" autocomplete="off" spellcheck="false" />
-    </div>
+        <input type="search" name="search" value="@search" class="search-input" aria-label="Search all companies"
+               placeholder="Search all companies by name, city, country or address" autocomplete="off" spellcheck="false" />
+    </form>
 
-    <div class="company-grid" id="companyList">
-        @foreach (var c in companies)
+    <div id="results">
+        @if (!companies.Any())
         {
-            <article class="card company-card" data-search="@($"{c.Name} {c.CityName} {c.CountryName}".ToLowerInvariant())">
-                <div class="company-main">
-                    <div class="company-icon" aria-hidden="true"><i class="bi bi-building-fill"></i></div>
-                    <div class="min-w-0">
-                        <h2 class="company-name">
-                            <a href="/Companies/Details/@c.Id">@c.Name</a>
-                        </h2>
-                        @if (!string.IsNullOrEmpty(c.CityName) || !string.IsNullOrEmpty(c.CountryName))
-                        {
-                            <div class="company-meta">
-                                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
-                                @(string.Join(", ", new[] { c.CityName, c.CountryName }.Where(x => !string.IsNullOrEmpty(x))))
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-search" aria-hidden="true"></i></div>
+                <div class="empty-state-title">No companies match</div>
+                <div class="empty-state-text">Try a different name, city, country or address. Search covers all your companies, not only this page.</div>
+                <a href="/Companies" class="btn btn-outline">Clear search</a>
+            </div>
+        }
+        else
+        {
+            <div class="company-grid" id="companyList">
+                @foreach (var c in companies)
+                {
+                    <article class="card company-card">
+                        <div class="company-main">
+                            <div class="company-icon" aria-hidden="true"><i class="bi bi-building-fill"></i></div>
+                            <div class="min-w-0">
+                                <h2 class="company-name">
+                                    <a href="/Companies/Details/@c.Id">@c.Name</a>
+                                </h2>
+                                @if (!string.IsNullOrEmpty(c.CityName) || !string.IsNullOrEmpty(c.CountryName))
+                                {
+                                    <div class="company-meta">
+                                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                                        @(string.Join(", ", new[] { c.CityName, c.CountryName }.Where(x => !string.IsNullOrEmpty(x))))
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(c.Website))
+                                {
+                                    <a class="company-meta company-link" href="@c.Website" target="_blank" rel="noopener">
+                                        <i class="bi bi-link-45deg" aria-hidden="true"></i> Website
+                                    </a>
+                                }
                             </div>
-                        }
-                        @if (!string.IsNullOrEmpty(c.Website))
-                        {
-                            <a class="company-meta company-link" href="@c.Website" target="_blank" rel="noopener">
-                                <i class="bi bi-link-45deg" aria-hidden="true"></i> Website
+                        </div>
+                        <div class="company-actions">
+                            <a href="/Companies/Details/@c.Id" class="btn btn-primary btn-sm" aria-label="View @c.Name">
+                                <i class="bi bi-eye-fill" aria-hidden="true"></i> View
                             </a>
-                        }
-                    </div>
-                </div>
-                <div class="company-actions">
-                    @if (!string.IsNullOrEmpty(c.GoogleMapsUrl))
-                    {
-                        <a href="@c.GoogleMapsUrl" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
-                            <i class="bi bi-map-fill" aria-hidden="true"></i> Map
-                        </a>
-                    }
-                    <span style="flex:1;"></span>
-                    <a href="/Companies/Edit/@c.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @c.Name">
-                        <i class="bi bi-pencil-fill" aria-hidden="true"></i>
-                    </a>
-                    <button type="button" class="btn btn-outline-danger btn-sm btn-icon"
-                            data-delete data-id="@c.Id" data-name="@c.Name" aria-label="Delete @c.Name">
-                        <i class="bi bi-trash-fill" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </article>
+                            @if (!string.IsNullOrEmpty(c.GoogleMapsUrl))
+                            {
+                                <a href="@c.GoogleMapsUrl" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                    <i class="bi bi-map-fill" aria-hidden="true"></i> Map
+                                </a>
+                            }
+                            <span style="flex:1;"></span>
+                            <a href="/Companies/Edit/@c.Id" class="btn btn-outline btn-sm btn-icon" aria-label="Edit @c.Name">
+                                <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-icon"
+                                    data-delete data-id="@c.Id" data-name="@c.Name" aria-label="Delete @c.Name">
+                                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <partial name="_pagination" model="Model.Pagination" />
         }
     </div>
-
-    <div class="empty-state" id="noMatch" hidden>
-        <div class="empty-state-title">No matching companies</div>
-        <div class="empty-state-text">Try a different name, city or country.</div>
-    </div>
-
-    <partial name="_pagination" model="Model.Pagination" />
 }
 
 @section Scripts {
     <script>
+            (function () {
+        // Live search: wait 300 ms after the last key, then reload only the results.
         (function () {
-            const input = document.getElementById('searchInput');
-            const cards = Array.from(document.querySelectorAll('.company-card'));
-            const label = document.getElementById('countLabel');
-            const none = document.getElementById('noMatch');
-
-            input?.addEventListener('input', () => {
-                const term = input.value.trim().toLowerCase();
-                let shown = 0;
-                cards.forEach(c => {
-                    const match = !term || c.dataset.search.includes(term);
-                    c.hidden = !match;
-                    if (match) shown++;
-                });
-                label.textContent = shown + (shown === 1 ? ' company' : ' companies');
-                none.hidden = shown !== 0;
-            });
-
-            document.addEventListener('click', e => {
-                const btn = e.target.closest('[data-delete]');
-                if (!btn) return;
-                Swal.fire({
-                    title: `Delete ${btn.dataset.name}?`,
-                    text: 'Its jobs may be affected. This can\'t be undone.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#dc2626',
-                    confirmButtonText: 'Delete company',
-                    cancelButtonText: 'Keep it'
-                }).then(r => {
-                    if (!r.isConfirmed) return;
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = '/Companies/Delete/' + encodeURIComponent(btn.dataset.id);
-                    const token = document.querySelector('input[name="__RequestVerificationToken"]');
-                    if (token) {
-                        const t = document.createElement('input');
-                        t.type = 'hidden'; t.name = '__RequestVerificationToken'; t.value = token.value;
-                        form.appendChild(t);
-                    }
-                    document.body.appendChild(form);
-                    form.submit();
-                });
-            });
+            const form = document.getElementById('liveSearch');
+            if (!form) return;
+            const input = form.querySelector('input[name="search"]');
+            let timer, ctrl;
+            async function run() {
+                const params = new URLSearchParams(new FormData(form));
+                if (!(params.get('search') || '').trim()) params.delete('search');
+                const qs = params.toString();
+                const url = form.getAttribute('action') + (qs ? '?' + qs : '');
+                if (ctrl) ctrl.abort();
+                ctrl = new AbortController();
+                try {
+                    const res = await fetch(url, { signal: ctrl.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!res.ok) throw new Error('bad response');
+                    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                    const next = doc.getElementById('results');
+                    if (!next) throw new Error('no results block');
+                    document.getElementById('results').replaceWith(next);
+                    const label = doc.getElementById('countLabel');
+                    if (label) document.getElementById('countLabel').textContent = label.textContent;
+                    history.replaceState(null, '', url);
+                } catch (err) {
+                    if (err.name !== 'AbortError') form.submit();
+                }
+            }
+            input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
+            form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); run(); });
         })();
+
+                document.addEventListener('click', e => {
+                    const btn = e.target.closest('[data-delete]');
+                    if (!btn) return;
+                    Swal.fire({
+                        title: `Delete ${btn.dataset.name}?`,
+                        text: 'Its jobs may be affected. This can\'t be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        confirmButtonText: 'Delete company',
+                        cancelButtonText: 'Keep it'
+                    }).then(r => {
+                        if (!r.isConfirmed) return;
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/Companies/Delete/' + encodeURIComponent(btn.dataset.id);
+                        const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                        if (token) {
+                            const t = document.createElement('input');
+                            t.type = 'hidden'; t.name = '__RequestVerificationToken'; t.value = token.value;
+                            form.appendChild(t);
+                        }
+                        document.body.appendChild(form);
+                        form.submit();
+                    });
+                });
+            })();
     </script>
 }

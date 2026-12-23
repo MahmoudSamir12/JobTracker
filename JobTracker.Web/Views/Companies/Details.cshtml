@@ -1,87 +1,145 @@
-﻿@model CompanyViewModel
+﻿@model JobTracker.Web.Models.CompanyViewModel
 @{
     ViewData["Title"] = Model.Name;
+    var place = string.Join(", ", new[] { Model.CityName, Model.CountryName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var jobs = ViewBag.Jobs as List<JobTracker.Web.Models.JobAdvertisementViewModel>
+               ?? new List<JobTracker.Web.Models.JobAdvertisementViewModel>();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold mb-0">
-        <i class="bi bi-building me-2 text-primary"></i>@Model.Name
-    </h4>
-    <div class="d-flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.Id"
-           class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-pencil me-1"></i>Edit
+@functions {
+    static string Badge(string status) => status switch
+    {
+        "Seen" => "badge-seen",
+        "Applied" => "badge-applied",
+        "Interview" => "badge-interview",
+        "Offer" => "badge-offer",
+        "Rejected" => "badge-rejected",
+        _ => "badge-muted"
+    };
+}
+
+<div class="page-header">
+    <div class="min-w-0">
+        <h1 class="page-title">@Model.Name</h1>
+        @if (!string.IsNullOrEmpty(place))
+        {
+            <div class="page-subtitle"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> @place</div>
+        }
+    </div>
+    <div class="header-actions">
+        <a href="/JobAdvertisements/Create?companyId=@Model.Id" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Add job
         </a>
-        <a asp-action="Index" class="btn btn-outline-dark btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Back
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline btn-sm">
+            <i class="bi bi-pencil-fill" aria-hidden="true"></i> Edit
+        </a>
+        <a asp-action="Index" class="btn btn-outline btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
         </a>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-md-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-semibold pt-3">
-                <i class="bi bi-info-circle me-2 text-primary"></i>Company Details
+<div class="card mb-16">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-building-fill" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Company details</span>
+    </div>
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div>
+                <dt>Location</dt>
+                <dd>@(string.IsNullOrEmpty(place) ? "Not set" : place)</dd>
             </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="text-muted small mb-1">Location</div>
-                        <div class="fw-semibold">
-                            @Model.CityName, @Model.CountryName
-                        </div>
-                    </div>
+            <div>
+                <dt>Website</dt>
+                <dd>
                     @if (!string.IsNullOrEmpty(Model.Website))
                     {
-                        <div class="col-md-6">
-                            <div class="text-muted small mb-1">Website</div>
-                            <a href="@Model.Website" target="_blank"
-                               class="text-decoration-none">
-                                <i class="bi bi-box-arrow-up-right me-1"></i>@Model.Website
-                            </a>
-                        </div>
+                        <a href="@Model.Website" target="_blank" rel="noopener">
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> @Model.Website
+                        </a>
                     }
-                    @if (!string.IsNullOrEmpty(Model.Address))
+                    else
                     {
-                        <div class="col-12">
-                            <div class="text-muted small mb-1">Address</div>
-                            <div>@Model.Address</div>
-                            <a href="@Model.GoogleMapsUrl" target="_blank"
-                               class="btn btn-sm btn-outline-success mt-2">
-                                <i class="bi bi-geo-alt-fill me-1"></i>Open in Google Maps
-                            </a>
-                        </div>
+                        <span>Not set</span>
                     }
-                    @if (!string.IsNullOrEmpty(Model.Description))
-                    {
-                        <div class="col-12">
-                            <div class="text-muted small mb-1">About</div>
-                            <p class="mb-0">@Model.Description</p>
-                        </div>
-                    }
-                </div>
+                </dd>
             </div>
-        </div>
-    </div>
+            <div class="detail-wide">
+                <dt>Address</dt>
+                <dd>@(string.IsNullOrEmpty(Model.Address) ? "Not set" : Model.Address)</dd>
+            </div>
+        </dl>
 
-    <div class="col-md-4">
-        @if (!string.IsNullOrEmpty(Model.Address))
+        @if (!string.IsNullOrEmpty(Model.GoogleMapsUrl))
         {
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white fw-semibold pt-3">
-                    <i class="bi bi-map me-2 text-success"></i>Location
-                </div>
-                <div class="card-body p-0">
-                    <iframe src="https://maps.google.com/maps?q=@Uri.EscapeDataString(Model.Address)&output=embed"
-                            width="100%"
-                            height="250"
-                            style="border:0;border-radius:0 0 14px 14px;"
-                            allowfullscreen
-                            loading="lazy">
-                    </iframe>
-                </div>
+            <div class="cv-actions" style="margin-top:14px;">
+                <a href="@Model.GoogleMapsUrl" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                    <i class="bi bi-map-fill" aria-hidden="true"></i> Open in Google Maps
+                </a>
             </div>
         }
     </div>
 </div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Description))
+{
+    <div class="card mb-16">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-card-text" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>About</span>
+        </div>
+        <div class="card-body" style="white-space:pre-wrap;line-height:1.6;">@Model.Description</div>
+    </div>
+}
+
+<div class="card mb-16">
+    <div class="card-header">
+        <span class="card-title"><i class="bi bi-briefcase-fill" style="color:var(--primary);margin-right:6px;" aria-hidden="true"></i>Jobs at @Model.Name (@jobs.Count)</span>
+    </div>
+    @if (!jobs.Any())
+    {
+        <div class="card-body">
+            <p class="text-muted" style="margin:0 0 12px;">No jobs saved for this company yet.</p>
+            <a href="/JobAdvertisements/Create?companyId=@Model.Id" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add the first job
+            </a>
+        </div>
+    }
+    else
+    {
+        <ul class="related-list">
+            @foreach (var job in jobs)
+            {
+                var status = job.Status.ToString();
+                var jobPlace = string.Join(", ", new[] { job.CityName, job.CountryName }.Where(x => !string.IsNullOrEmpty(x)));
+                var when = job.AppliedDate ?? job.PostedDate;
+                <li>
+                    <a class="related-link" href="/JobAdvertisements/Details/@job.Id">
+                        <span class="related-main">
+                            <span class="related-title">@job.Title</span>
+                            <span class="related-meta">
+                                @(jobPlace + (job.IsRemote ? (string.IsNullOrEmpty(jobPlace) ? "Remote" : " · Remote") : ""))
+                                @if (when.HasValue)
+                                {
+                                    <text>@(string.IsNullOrEmpty(jobPlace) && !job.IsRemote ? "" : " · ")@(job.AppliedDate.HasValue ? "Applied " : "Posted ")@(when.Value.ToString("d MMM yyyy"))</text>
+                                }
+                            </span>
+                        </span>
+                        <span class="badge @Badge(status)">@job.StatusLabel</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Address))
+{
+    <div class="card mb-16">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-map-fill" style="color:var(--success);margin-right:6px;" aria-hidden="true"></i>Map</span>
+        </div>
+        <iframe class="map-frame" title="Map of @Model.Name"
+                src="https://maps.google.com/maps?q=@Uri.EscapeDataString(Model.Address)&output=embed"
+                allowfullscreen loading="lazy"></iframe>
+    </div>
+}

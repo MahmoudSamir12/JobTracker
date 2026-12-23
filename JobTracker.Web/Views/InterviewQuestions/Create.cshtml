@@ -1,83 +1,94 @@
-﻿@model CreateInterviewQuestionViewModel
+﻿@model JobTracker.Web.Models.CreateInterviewQuestionViewModel
 @{
-    ViewData["Title"] = "Add My Question";
+    ViewData["Title"] = "Add Question";
+    var noItems = new SelectList(Array.Empty<string>());
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white">
-                <h5 class="mb-0 fw-semibold">
-                    <i class="bi bi-patch-plus me-2 text-success"></i>Add My Interview Question
-                </h5>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add my question</h1>
+        <div class="page-subtitle">Save a question and answer to practise</div>
+    </div>
+    <a href="/InterviewQuestions" class="btn btn-outline btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<form asp-action="Create" asp-controller="InterviewQuestions" method="post" class="form-page form-medium" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
+
+
+
+    <div class="form-section">
+        <div class="form-section-title">Question</div>
+
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="Category" class="form-label">Category <span class="required" aria-hidden="true">*</span></label>
+                <input asp-for="Category" class="form-control" list="categoryOptions"
+                       placeholder="Pick one or type a new category" autocomplete="off" required aria-describedby="categoryHint" />
+                <datalist id="categoryOptions">
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat"></option>
+                    }
+                </datalist>
+                <div class="form-hint" id="categoryHint">Choose an existing category or type a new one.</div>
+                <span asp-validation-for="Category" class="form-error"></span>
             </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <label asp-for="Category" class="form-label fw-semibold">
-                                Category
-                            </label>
-                            <!-- Datalist allows selecting existing OR typing a new one -->
-                            <input asp-for="Category" class="form-control"
-                                   list="categoryOptions"
-                                   placeholder="Select or type a new category" />
-
-                            <datalist id="categoryOptions">
-                                @foreach (var cat in Model.Categories)
-                                {
-                                    <option value="@cat"></option>
-                                }
-                            </datalist>
-                            <div class="form-text">
-                                Choose an existing category or type a new one.
-                            </div>
-                            <span asp-validation-for="Category" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Difficulty" class="form-label fw-semibold">
-                                Difficulty
-                            </label>
-                            <select asp-for="Difficulty"
-                                    asp-items="Model.Difficulties"
-                                    class="form-select">
-                            </select>
-                            <span asp-validation-for="Difficulty" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Question" class="form-label fw-semibold">
-                            Question
-                        </label>
-                        <textarea asp-for="Question" class="form-control" rows="3"
-                                  placeholder="e.g. What is the difference between ref and out in C#?"></textarea>
-                        <span asp-validation-for="Question" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="Answer" class="form-label fw-semibold">
-                            Answer
-                        </label>
-                        <textarea asp-for="Answer" class="form-control" rows="6"
-                                  placeholder="Write a clear and complete answer…"></textarea>
-                        <div class="form-text">
-                            Write the answer as you would explain it in an interview.
-                        </div>
-                        <span asp-validation-for="Answer" class="text-danger small"></span>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-dark">
-                            <i class="bi bi-check-lg me-1"></i>Save Question
-                        </button>
-                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                    </div>
-                </form>
+            <div class="form-group">
+                <label asp-for="Difficulty" class="form-label">Difficulty <span class="required" aria-hidden="true">*</span></label>
+                <select asp-for="Difficulty" asp-items="@(Model.Difficulties ?? noItems)" class="form-select"></select>
+                <span asp-validation-for="Difficulty" class="form-error"></span>
             </div>
         </div>
+
+        <div class="form-group">
+            <label asp-for="Question" class="form-label">Question <span class="required" aria-hidden="true">*</span></label>
+            <textarea asp-for="Question" class="form-control" rows="3" maxlength="1000" required
+                      placeholder="e.g. What is the difference between ref and out in C#?" data-count="questionCount"></textarea>
+            <div class="char-count" id="questionCount" aria-live="polite"></div>
+            <span asp-validation-for="Question" class="form-error"></span>
+        </div>
+
     </div>
-</div>
+
+
+    <div class="form-section">
+        <div class="form-section-title">Answer</div>
+
+        <div class="form-group mb-0">
+            <label asp-for="Answer" class="form-label visually-hidden">Answer</label>
+            <textarea asp-for="Answer" class="form-control" rows="10" maxlength="5000" required
+                      placeholder="Write a clear, complete answer" data-count="answerCount" aria-describedby="answerHint"></textarea>
+            <div class="form-hint" id="answerHint">Write it the way you would say it in an interview.</div>
+            <div class="char-count" id="answerCount" aria-live="polite"></div>
+            <span asp-validation-for="Answer" class="form-error"></span>
+        </div>
+    </div>
+
+
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg" aria-hidden="true"></i> Save question
+        </button>
+        <a href="/InterviewQuestions" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('textarea[data-count]').forEach(function (box) {
+            const out = document.getElementById(box.dataset.count);
+            const max = box.getAttribute('maxlength');
+            function update() { out.textContent = box.value.length + ' / ' + max; }
+            box.addEventListener('input', update);
+            update();
+        });
+    </script>
+}

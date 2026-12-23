@@ -656,6 +656,7 @@ a {
     border: 1px solid var(--border);
     padding: 20px;
     margin-bottom: 16px;
+    container-type: inline-size;
 }
 
 .form-section-title {
@@ -738,12 +739,26 @@ textarea.form-control {
 
 .form-row {
     display: grid;
-    gap: 12px;
+    gap: 0 16px;
 }
-
-@media (min-width: 480px) {
+/* Two fields side by side only when the card itself is wide enough (works in a narrow column too) */
+@container (min-width: 440px) {
     .form-row-2 {
         grid-template-columns: 1fr 1fr;
+    }
+}
+
+@container (min-width: 600px) {
+    .form-row-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@supports not (container-type: inline-size) {
+    @media (min-width: 480px) {
+        .form-row-2 {
+            grid-template-columns: 1fr 1fr;
+        }
     }
 }
 
@@ -3092,4 +3107,517 @@ ul.pagination {
 .disabled {
     pointer-events: none;
     opacity: .45;
+}
+
+/* Card action rows wrap on narrow screens when there are several buttons */
+.job-card-actions, .company-actions {
+    flex-wrap: wrap;
+}
+
+/* Company details */
+.detail-grid .detail-wide {
+    grid-column: 1 / -1;
+}
+
+.map-frame {
+    display: block;
+    width: 100%;
+    height: 280px;
+    border: 0;
+    border-radius: 0 0 var(--radius-lg, 14px) var(--radius-lg, 14px);
+}
+
+@media (max-width: 560px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── AI analyzer ───────────────────────────────────────── */
+.analyze-grid {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (min-width: 900px) {
+    .analyze-grid {
+        grid-template-columns: 5fr 7fr;
+    }
+}
+
+.analyze-state {
+    text-align: center;
+    padding: 32px 12px;
+    color: var(--text-secondary);
+}
+
+    .analyze-state > i {
+        font-size: 2.5rem;
+        color: var(--primary);
+        opacity: .45;
+    }
+
+    .analyze-state p {
+        margin: 12px 0 0;
+    }
+
+.analyze-h {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 20px 0 8px;
+    color: var(--text-primary);
+}
+
+    .analyze-h:first-child {
+        margin-top: 0;
+    }
+
+.analyze-summary {
+    margin: 0;
+    line-height: 1.6;
+    background: var(--surface-2);
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+}
+
+.analyze-spinner {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border-strong);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.q-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: var(--surface);
+}
+
+.q-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.q-num {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.q-text {
+    margin: 0 0 8px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.q-link {
+    background: none;
+    border: 0;
+    padding: 6px 0;
+    min-height: 36px;
+    font: inherit;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+.q-top .q-link {
+    margin-left: auto;
+}
+
+.q-answer {
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--primary);
+    background: var(--surface-2);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: .875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+}
+
+    .q-answer[hidden], #resultsState[hidden], #errorState[hidden], .analyze-state[hidden] {
+        display: none;
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .analyze-spinner {
+        animation-duration: 2s;
+    }
+}
+
+/* ── Job details: status, notes ────────────────────────── */
+.status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+    .status-row .form-select {
+        flex: 1;
+        min-width: 140px;
+    }
+
+.note-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+    .note-list li {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        background: var(--surface);
+    }
+
+.note-text {
+    white-space: pre-wrap;
+    line-height: 1.55;
+}
+
+.note-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: .75rem;
+    color: var(--text-muted);
+}
+
+    .note-foot form {
+        margin: 0;
+    }
+
+/* ── Duplicate warning link ────────────────────────────── */
+.duplicate-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: underline;
+    min-height: 36px;
+}
+
+.char-count {
+    text-align: right;
+    font-size: .75rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+/* ── Searchable select (combo.js) ──────────────────────── */
+.combo {
+    position: relative;
+}
+
+.combo-native {
+    display: none !important;
+}
+
+.combo-input {
+    padding-right: 44px;
+}
+
+.combo-clear {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.375rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+    .combo-clear:hover {
+        background: var(--surface-2);
+        color: var(--text-primary);
+    }
+
+    .combo-clear[hidden] {
+        display: none;
+    }
+
+.combo-list {
+    position: absolute;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+}
+
+    .combo-list[hidden] {
+        display: none;
+    }
+
+    .combo-list [role="option"] {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+    }
+
+        .combo-list [role="option"].is-active {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        .combo-list [role="option"][aria-selected="true"] {
+            font-weight: 700;
+        }
+
+.combo-empty {
+    padding: 12px;
+    font-size: .875rem;
+    color: var(--text-muted);
+}
+
+    .combo-empty a {
+        display: inline-block;
+        margin-top: 6px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+/* ── Form pages: limited width, compact on desktop, roomy on phones ── */
+/* Small forms (city, country, source …) are centred in a narrow card.
+   Big forms (.form-wide) use up to two columns of cards and are centred too. */
+.form-page {
+    max-width: 620px;
+    margin-inline: auto;
+}
+
+.page-header:has(+ .form-page) {
+    max-width: 620px;
+    margin-inline: auto;
+}
+
+.form-page.form-wide {
+    max-width: 1120px;
+}
+
+.page-header:has(+ .form-page.form-wide) {
+    max-width: 1120px;
+}
+
+.form-cols {
+    display: grid;
+    gap: 14px;
+    align-items: start;
+}
+
+.form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+    .form-col > .form-section {
+        margin-bottom: 0;
+    }
+
+.form-cols > .form-section {
+    margin-bottom: 0;
+}
+
+@media (min-width: 1100px) {
+    .form-cols {
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+}
+
+.form-wide .form-actions {
+    margin-top: 16px;
+}
+
+/* Phones: 16px text stops iOS Safari from zooming in when a field is tapped */
+@media (max-width: 767px) {
+    .form-page .form-control, .form-page .form-select {
+        font-size: 1rem;
+    }
+}
+
+/* Tablets and desktops: smaller fields, tighter spacing, buttons not stretched */
+@media (min-width: 768px) {
+    .form-page .form-section {
+        padding: 18px 20px;
+        margin-bottom: 14px;
+    }
+
+    .form-page .form-section-title {
+        margin-bottom: 12px;
+    }
+
+    .form-page .form-group {
+        margin-bottom: 14px;
+    }
+
+    .form-page .form-label {
+        font-size: .8125rem;
+        margin-bottom: 4px;
+    }
+
+    .form-page .form-control, .form-page .form-select {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: .875rem;
+    }
+
+    .form-page textarea.form-control {
+        min-height: 84px;
+    }
+
+    .form-page .form-check {
+        min-height: 36px;
+    }
+
+    .form-page .form-actions {
+        flex-direction: row;
+        justify-content: flex-start;
+    }
+
+        .form-page .form-actions .btn {
+            flex: none;
+            min-width: 150px;
+        }
+
+    .form-page .btn-lg {
+        min-height: 42px;
+        padding: 9px 20px;
+        font-size: .9375rem;
+    }
+
+    .form-page .source-row {
+        align-items: center;
+    }
+}
+
+.row-flush > .form-group:last-child {
+    margin-bottom: 0;
+}
+
+@container (min-width: 440px) {
+    .row-flush > .form-group {
+        margin-bottom: 0;
+    }
+}
+
+.location-hint {
+    margin-top: 10px;
+}
+
+/* Company page: jobs saved for this company */
+.related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .related-list li + li {
+        border-top: 1px solid var(--border);
+    }
+
+.related-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    min-height: 56px;
+    color: inherit;
+}
+
+    .related-link:hover {
+        background: var(--surface-2);
+    }
+
+.related-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.related-title {
+    font-size: .9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.related-meta {
+    font-size: .8125rem;
+    color: var(--text-secondary);
+}
+
+.related-link .badge {
+    flex-shrink: 0;
+}
+
+.form-section > .form-group:last-child {
+    margin-bottom: 0;
+}
+
+/* Single-column forms: one card per group, paired fields share a line */
+.form-page.form-medium {
+    max-width: none;
+}
+
+.page-header:has(+ .form-page.form-medium) {
+    max-width: none;
+}
+
+.form-medium .form-section {
+    margin-bottom: 14px;
+}
+
+.form-medium .form-actions {
+    margin-top: 16px;
 }

@@ -13,36 +13,42 @@
     </a>
 </div>
 
-<form asp-action="Edit" asp-controller="Profile" method="post" novalidate>
+<form asp-action="Edit" asp-controller="Profile" method="post" class="form-page form-medium" novalidate>
     @Html.AntiForgeryToken()
 
     <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary" role="alert"></div>
 
+
+
     <div class="form-section">
         <div class="form-section-title">Personal info</div>
 
-        <div class="form-group">
-            <label asp-for="FullName" class="form-label">Full name <span class="required" aria-hidden="true">*</span></label>
-            <input asp-for="FullName" class="form-control" autocomplete="name" required />
-            <span asp-validation-for="FullName" class="form-error"></span>
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="FullName" class="form-label">Full name <span class="required" aria-hidden="true">*</span></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" required />
+                <span asp-validation-for="FullName" class="form-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="JobTitle" class="form-label">Job title <span class="optional">(optional)</span></label>
+                <input asp-for="JobTitle" class="form-control" placeholder="e.g. Full Stack .NET Developer" autocomplete="organization-title" />
+                <span asp-validation-for="JobTitle" class="form-error"></span>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label asp-for="JobTitle" class="form-label">Job title <span class="optional">(optional)</span></label>
-            <input asp-for="JobTitle" class="form-control" placeholder="e.g. Full Stack .NET Developer" autocomplete="organization-title" />
-            <span asp-validation-for="JobTitle" class="form-error"></span>
-        </div>
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="Phone" class="form-label">Phone <span class="optional">(optional)</span></label>
+                <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="form-error"></span>
+            </div>
 
-        <div class="form-group">
-            <label asp-for="Phone" class="form-label">Phone <span class="optional">(optional)</span></label>
-            <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" />
-            <span asp-validation-for="Phone" class="form-error"></span>
-        </div>
-
-        <div class="form-group mb-0">
-            <label asp-for="YearsOfExp" class="form-label">Years of experience <span class="optional">(optional)</span></label>
-            <input asp-for="YearsOfExp" class="form-control" placeholder="e.g. 5 years" />
-            <span asp-validation-for="YearsOfExp" class="form-error"></span>
+            <div class="form-group mb-0">
+                <label asp-for="YearsOfExp" class="form-label">Years of experience <span class="optional">(optional)</span></label>
+                <input asp-for="YearsOfExp" class="form-control" placeholder="e.g. 5 years" />
+                <span asp-validation-for="YearsOfExp" class="form-error"></span>
+            </div>
         </div>
     </div>
 
@@ -62,6 +68,7 @@
         </div>
     </div>
 
+
     <div class="form-section">
         <div class="form-section-title">About you</div>
 
@@ -78,6 +85,8 @@
             <span asp-validation-for="Skills" class="form-error"></span>
         </div>
     </div>
+
+
 
     <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-lg">

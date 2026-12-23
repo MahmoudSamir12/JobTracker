@@ -1,0 +1,329 @@
+﻿/* ═══════════════════════════════════════════════════════
+   JobTracker — themes (load AFTER site.css)
+   <html data-theme="professional"> (default), "minimal" or "glass"
+   Themes only change tokens and a few surfaces, so every page follows.
+   ═══════════════════════════════════════════════════════ */
+
+
+/* ── Professional (default): calm navy + sky blue, soft depth ── */
+html[data-theme="professional"] {
+    --primary: #0369a1;
+    --primary-dark: #075985;
+    --primary-light: #e0f2fe;
+    --accent: #0ea5e9;
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,.05);
+    --shadow-md: 0 4px 16px rgba(15,23,42,.07);
+    --shadow-lg: 0 16px 40px rgba(15,23,42,.14);
+    --nav-bg: #0b1f33;
+    --nav-hover: rgba(255,255,255,.07);
+    --nav-text: #c7d6e5;
+}
+
+    html[data-theme="professional"] .sidebar-link.active {
+        background: rgba(56,189,248,.14);
+        color: #fff;
+        box-shadow: inset 3px 0 0 #38bdf8;
+    }
+
+        html[data-theme="professional"] .sidebar-link.active i {
+            color: #7dd3fc;
+        }
+
+    html[data-theme="professional"] .sidebar-brand .brand-icon {
+        background: linear-gradient(135deg, #0369a1, #0ea5e9);
+    }
+
+    html[data-theme="professional"] .sidebar-avatar {
+        background: #0369a1;
+    }
+
+    html[data-theme="professional"] .page-header {
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    html[data-theme="professional"] .page-title {
+        font-size: 1.5rem;
+    }
+
+    html[data-theme="professional"] .card {
+        box-shadow: var(--shadow-sm);
+    }
+
+    html[data-theme="professional"] .card-header {
+        background: #fbfcfe;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    html[data-theme="professional"] .profile-header,
+    html[data-theme="professional"] .profile-hero {
+        background: linear-gradient(135deg, #0b1f33, #0369a1);
+    }
+
+@media (hover: hover) {
+    html[data-theme="professional"] .card:hover {
+        box-shadow: var(--shadow-md);
+    }
+}
+
+/* ── Shared by Professional + Minimal: quiet stat cards ──
+   White card, tinted icon chip, dark number. Glass keeps its own look. */
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-card {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 16px 16px 14px;
+}
+
+    html:is([data-theme="professional"], [data-theme="minimal"]) .stat-card::after {
+        display: none;
+    }
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-card-icon {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    font-size: 18px;
+    opacity: 1;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-card-value {
+    font-size: 1.875rem;
+    font-weight: 700;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-card-label {
+    opacity: 1;
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: .8125rem;
+    font-weight: 500;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-total .stat-card-icon {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-applied .stat-card-icon {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-interview .stat-card-icon {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) .stat-offer .stat-card-icon {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+html:is([data-theme="professional"], [data-theme="minimal"]) :is(.stat-total, .stat-applied, .stat-interview, .stat-offer) {
+    background: var(--surface);
+}
+
+/* ── Wide screens: keep content to a readable width, centred ── */
+@media (min-width: 1200px) {
+    html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > * {
+        max-width: 1600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* ── Minimal: flat, hairline borders, one accent colour ── */
+html[data-theme="minimal"] {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --primary-light: #eff6ff;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 14px;
+    --shadow-sm: none;
+    --shadow-md: 0 1px 2px rgba(0,0,0,.04);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,.10);
+    --nav-bg: #18181b;
+    --nav-hover: #27272a;
+    --nav-text: #d4d4d8;
+}
+
+    html[data-theme="minimal"] .card,
+    html[data-theme="minimal"] .form-section {
+        box-shadow: none;
+    }
+
+    html[data-theme="minimal"] .sidebar-link.active {
+        background: rgba(255,255,255,.10);
+        color: #fff;
+    }
+
+        html[data-theme="minimal"] .sidebar-link.active i {
+            color: #fff;
+        }
+
+    html[data-theme="minimal"] .page-title {
+        font-size: 1.25rem;
+    }
+
+@media (min-width: 768px) {
+    html[data-theme="minimal"] .main-content {
+        padding: 24px 32px;
+    }
+}
+
+/* ── Glass: frosted panels over a soft gradient ── */
+html[data-theme="glass"] {
+    --bg: transparent;
+    --surface: rgba(255,255,255,.70);
+    --surface-2: rgba(255,255,255,.50);
+    --border: rgba(255,255,255,.80);
+    --border-strong: rgba(71,85,105,.38);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --primary-light: rgba(37,99,235,.12);
+    --radius-sm: 10px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --shadow-sm: 0 2px 8px rgba(30,41,120,.06);
+    --shadow-md: 0 8px 24px rgba(30,41,120,.10);
+    --shadow-lg: 0 16px 40px rgba(30,41,120,.16);
+    --nav-bg: rgba(15,23,42,.80);
+    --nav-hover: rgba(255,255,255,.10);
+    --nav-text: #e2e8f0;
+    --glass-blur: 18px;
+    background: #e8edff;
+}
+
+    html[data-theme="glass"] body {
+        background: transparent;
+    }
+
+        html[data-theme="glass"] body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: radial-gradient(60rem 40rem at 8% -10%, rgba(99,102,241,.38), transparent 60%), radial-gradient(50rem 36rem at 96% 8%, rgba(56,189,248,.36), transparent 60%), radial-gradient(50rem 40rem at 50% 112%, rgba(244,114,182,.30), transparent 60%), linear-gradient(135deg, #eef2ff, #f5f3ff 50%, #ecfeff);
+        }
+
+    html[data-theme="glass"] :is(.card, .form-section, .empty-state, .location-card, .q-card, .question-card, .mini-stat, .profile-stat, .login-card, .auth-card, .auth-panel, .dialog) {
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+        backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,.65);
+    }
+
+    html[data-theme="glass"] :is(.sidebar, .drawer, .topbar, .bottom-nav) {
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+        backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    }
+
+    html[data-theme="glass"] .sidebar {
+        border-right: 1px solid rgba(255,255,255,.25);
+    }
+
+    html[data-theme="glass"] .sidebar-label {
+        color: rgba(255,255,255,.62);
+    }
+
+    html[data-theme="glass"] .form-control,
+    html[data-theme="glass"] .form-select {
+        background: rgba(255,255,255,.82);
+    }
+
+        html[data-theme="glass"] .form-control:focus,
+        html[data-theme="glass"] .form-select:focus {
+            background: #fff;
+        }
+
+    html[data-theme="glass"] .combo-list {
+        background: rgba(255,255,255,.97);
+    }
+
+/* No blur support, or the person asked for less transparency: solid surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme="glass"] {
+        --surface: rgba(255,255,255,.94);
+        --nav-bg: #1e293b;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    html[data-theme="glass"] {
+        --surface: rgba(255,255,255,.96);
+        --surface-2: #f1f5f9;
+        --nav-bg: #1e293b;
+    }
+
+        html[data-theme="glass"] :is(.card, .form-section, .empty-state, .location-card, .q-card, .question-card, .mini-stat, .profile-stat, .login-card, .auth-card, .auth-panel, .dialog, .sidebar, .drawer, .topbar, .bottom-nav) {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+}
+
+/* Theme switch button in the sidebar */
+.theme-toggle {
+    color: var(--nav-text);
+}
+
+    .theme-toggle .theme-name {
+        margin-left: auto;
+        font-size: .75rem;
+        opacity: .75;
+    }
+
+/* Dashboard: four stat cards in one row on desktop */
+@media (min-width: 900px) {
+    .stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+    }
+}
+
+/* Form pages keep their own widths (must beat the 1120px rule above) */
+@media (min-width: 1200px) {
+    html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .form-page,
+    html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .page-header:has(+ .form-page) {
+        max-width: 620px;
+    }
+
+        html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .form-page.form-medium,
+        html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .page-header:has(+ .form-page.form-medium) {
+            max-width: none;
+        }
+
+        html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .form-page.form-wide,
+        html:is([data-theme="professional"], [data-theme="minimal"], [data-theme="glass"]) .main-content > .page-header:has(+ .form-page.form-wide) {
+            max-width: 1120px;
+        }
+}
