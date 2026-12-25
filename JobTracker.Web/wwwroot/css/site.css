@@ -3621,3 +3621,129 @@ ul.pagination {
 .form-medium .form-actions {
     margin-top: 16px;
 }
+
+/* ── Pagination (partial _Pagination.cshtml) ─────────────── */
+.pager {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 4px;
+}
+
+.pager-info {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--text-muted);
+}
+
+    .pager-info strong {
+        color: var(--text-primary);
+        font-weight: 600;
+    }
+
+.pager-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--transition, 150ms), border-color var(--transition, 150ms), color var(--transition, 150ms);
+}
+
+a.pager-btn:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
+a.pager-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.pager-btn.is-current {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    cursor: default;
+}
+
+.pager-btn.is-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.pager-gap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    color: var(--text-muted);
+}
+
+.pager-step {
+    padding: 0 14px;
+}
+
+.pager-mobile-status {
+    display: none;
+    font-size: .875rem;
+    color: var(--text-secondary);
+    padding: 0 6px;
+    white-space: nowrap;
+}
+
+/* Desktop: info on the left, buttons on the right */
+@media (min-width: 640px) {
+    .pager {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+}
+/* Phones: Previous · Page 2 of 5 · Next (big touch targets, no number row) */
+@media (max-width: 639px) {
+    .pager-num-item {
+        display: none;
+    }
+
+    .pager-mobile-status {
+        display: block;
+    }
+
+    .pager-list {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .pager-btn {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pager-btn {
+        transition: none;
+    }
+}
