@@ -6,7 +6,10 @@
     var statuses = new[] { "Seen", "Applied", "Interview", "Offer", "Rejected" };
     string search = (ViewBag.Search as string) ?? "";
     string current = (ViewBag.CurrentStatus as object)?.ToString() ?? "";
-    var filtering = !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(current);
+    int countryId = (ViewBag.CountryId as int?) ?? 0;
+    int cityId = (ViewBag.CityId as int?) ?? 0;
+    int areaId = (ViewBag.AreaId as int?) ?? 0;
+    var filtering = !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(current) || countryId > 0;
 }
 
 @functions {
@@ -29,14 +32,42 @@
         _ => "#64748b"
     };
 
-    static string ListUrl(string? status, string? search)
+    static string ListUrl(string? status, string? search, int countryId = 0, int cityId = 0, int areaId = 0)
     {
         var q = new List<string>();
         if (!string.IsNullOrEmpty(status)) q.Add("status=" + Uri.EscapeDataString(status));
         if (!string.IsNullOrEmpty(search)) q.Add("search=" + Uri.EscapeDataString(search));
+        if (countryId > 0) q.Add("countryId=" + countryId);
+        if (cityId > 0) q.Add("cityId=" + cityId);
+        if (areaId > 0) q.Add("areaId=" + areaId);
         return "/JobAdvertisements" + (q.Count > 0 ? "?" + string.Join("&", q) : "");
     }
 }
+
+<style>
+    .loc-filters {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    @@media (min-width: 640px) {
+        .loc-filters {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    .loc-filters .form-select {
+        width: 100%;
+    }
+
+    .loc-clear {
+        font-size: .8125rem;
+        display: inline-block;
+        margin: 0 0 12px;
+    }
+</style>
 
 <div class="page-header">
     <div>
@@ -66,23 +97,44 @@
 }
 else
 {
-    <form method="get" action="/JobAdvertisements" class="search-wrap" role="search" id="liveSearch">
-        <i class="bi bi-search search-icon" aria-hidden="true"></i>
-        <input type="search" name="search" value="@search" class="search-input" aria-label="Search all jobs"
-               placeholder="Search all jobs: title, company, location or source" autocomplete="off" spellcheck="false" />
+    <form method="get" action="/JobAdvertisements" role="search" id="liveSearch">
+        <div class="search-wrap">
+            <i class="bi bi-search search-icon" aria-hidden="true"></i>
+            <input type="search" name="search" value="@search" class="search-input" aria-label="Search all jobs"
+                   placeholder="Search all jobs: title, company, location or source" autocomplete="off" spellcheck="false" />
+        </div>
         @if (!string.IsNullOrEmpty(current))
         {
             <input type="hidden" name="status" value="@current" />
+        }
+
+        <div class="loc-filters" role="group" aria-label="Filter by place">
+            <select name="countryId" id="fCountry" class="form-select" aria-label="Country"
+                    asp-items="@((SelectList)ViewBag.Countries)">
+                <option value="0">All countries</option>
+            </select>
+            <select name="cityId" id="fCity" class="form-select" aria-label="City"
+                    asp-items="@((SelectList)ViewBag.Cities)" disabled="@(countryId <= 0)">
+                <option value="0">All cities</option>
+            </select>
+            <select name="areaId" id="fArea" class="form-select" aria-label="Area"
+                    asp-items="@((SelectList)ViewBag.Areas)" disabled="@(cityId <= 0)">
+                <option value="0">All areas</option>
+            </select>
+        </div>
+        @if (countryId > 0)
+        {
+            <a class="loc-clear" href="@ListUrl(current, search)">Clear place filter</a>
         }
     </form>
 
     <div id="results">
         <div class="filter-chips" role="group" aria-label="Filter by status">
-            <a class="chip @(string.IsNullOrEmpty(current) ? "active" : "")" href="@ListUrl(null, search)"
+            <a class="chip @(string.IsNullOrEmpty(current) ? "active" : "")" href="@ListUrl(null, search, countryId, cityId, areaId)"
                aria-current="@(string.IsNullOrEmpty(current) ? "true" : null)">All</a>
             @foreach (var st in statuses)
             {
-                <a class="chip @(current == st ? "active" : "")" href="@ListUrl(st, search)"
+                <a class="chip @(current == st ? "active" : "")" href="@ListUrl(st, search, countryId, cityId, areaId)"
                    aria-current="@(current == st ? "true" : null)">@st</a>
             }
         </div>
@@ -173,6 +225,7 @@ else
                 async function run() {
                     const params = new URLSearchParams(new FormData(form));
                     if (!(params.get('search') || '').trim()) params.delete('search');
+                    ['countryId', 'cityId', 'areaId'].forEach(k => { if (!params.get(k) || params.get(k) === '0') params.delete(k); });
                     const qs = params.toString();
                     const url = form.getAttribute('action') + (qs ? '?' + qs : '');
                     if (ctrl) ctrl.abort();
@@ -192,6 +245,51 @@ else
                     }
                 }
                 input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
+
+                // Country > City > Area: each list fills when the one before it changes, then the results reload.
+                const fCountry = document.getElementById('fCountry');
+                const fCity = document.getElementById('fCity');
+                const fArea = document.getElementById('fArea');
+
+                async function fillList(select, url, allText) {
+                    select.innerHTML = '<option value="0">' + allText + '</option>';
+                    try {
+                        const r = await fetch(url);
+                        if (!r.ok) throw new Error(r.status);
+                        (await r.json()).forEach(i => {
+                            const o = document.createElement('option');
+                            o.value = i.id ?? i.value;
+                            o.textContent = i.name ?? i.text;
+                            select.appendChild(o);
+                        });
+                    } catch { /* leave only the "All" choice */ }
+                }
+
+                fCountry.addEventListener('change', async () => {
+                    fArea.innerHTML = '<option value="0">All areas</option>';
+                    fArea.disabled = true;
+                    if (fCountry.value === '0') {
+                        fCity.innerHTML = '<option value="0">All cities</option>';
+                        fCity.disabled = true;
+                    } else {
+                        await fillList(fCity, '/Cities/GetByCountry?countryId=' + encodeURIComponent(fCountry.value), 'All cities');
+                        fCity.disabled = false;
+                    }
+                    run();
+                });
+
+                fCity.addEventListener('change', async () => {
+                    if (fCity.value === '0') {
+                        fArea.innerHTML = '<option value="0">All areas</option>';
+                        fArea.disabled = true;
+                    } else {
+                        await fillList(fArea, '/Areas/GetByCity?cityId=' + encodeURIComponent(fCity.value), 'All areas');
+                        fArea.disabled = false;
+                    }
+                    run();
+                });
+
+                fArea.addEventListener('change', run);
                 form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); run(); });
             })();
 

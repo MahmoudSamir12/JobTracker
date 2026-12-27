@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.InterviewQuestion;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Domain.Entities;
 using System;
 using System.Collections.Generic;

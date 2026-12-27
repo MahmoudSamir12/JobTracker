@@ -15,9 +15,14 @@ namespace JobTracker.Domain.Entities
         public string? Description { get; set; }
 
         public string? Address { get; set; }
-        
+
         public int CityId { get; set; }
         public City City { get; set; } = null!;
+
+        // Optional district inside the city (e.g. Silicon Oasis)
+        public int? AreaId { get; set; }
+        public Area? Area { get; set; }
+
         public ICollection<JobAdvertisement> JobAdvertisements { get; set; } = new List<JobAdvertisement>();
     }
 }

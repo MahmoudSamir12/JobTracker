@@ -41,6 +41,9 @@ else
                         <span class="location-meta">@c.CountryName</span>
                     </div>
                     <div class="location-actions">
+                        <a href="/Areas?cityId=@c.Id" class="btn-icon-round" aria-label="Manage areas in @c.Name" title="Areas">
+                            <i class="bi bi-signpost-split-fill" aria-hidden="true"></i>
+                        </a>
                         <a asp-action="Edit" asp-route-id="@c.Id" class="btn-icon-round" aria-label="Edit @c.Name">
                             <i class="bi bi-pencil-fill" aria-hidden="true"></i>
                         </a>

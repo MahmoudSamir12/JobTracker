@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.City;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Application.Interfaces;
 using JobTracker.Web.Models;
 using Microsoft.AspNetCore.Authorization;

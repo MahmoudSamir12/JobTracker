@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.JobAdvertisement;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Domain.Enums;
 using System;
 using System.Collections.Generic;

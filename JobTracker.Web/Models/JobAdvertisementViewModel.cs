@@ -1,6 +1,4 @@
-﻿using JobTracker.Application.DTOs.Dashboard;
-using JobTracker.Application.DTOs.JobAdvertisement;
-using JobTracker.Application.DTOs.JobNote;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Rendering;
 

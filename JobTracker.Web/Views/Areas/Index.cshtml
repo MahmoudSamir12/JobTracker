@@ -1,0 +1,157 @@
+﻿@model JobTracker.Web.Models.AreasPageViewModel
+@{
+    ViewData["Title"] = "Areas";
+    var noItems = new SelectList(Array.Empty<string>());
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Areas</h1>
+        <div class="page-subtitle">Districts inside a city, like Silicon Oasis or Bur Dubai</div>
+    </div>
+    <div class="header-actions">
+        <a href="/Cities" class="btn btn-outline btn-sm">
+            <i class="bi bi-buildings" aria-hidden="true"></i> Cities
+        </a>
+    </div>
+</div>
+
+<form method="get" action="/Areas" class="form-page form-medium" id="pickForm">
+    <div class="form-section">
+        <div class="form-section-title">Choose a city</div>
+        <div class="form-row form-row-2">
+            <div class="form-group mb-0">
+                <label for="countrySelect" class="form-label">Country</label>
+                <select name="countryId" id="countrySelect" asp-items="@(Model.Countries ?? noItems)" class="form-select">
+                    <option value="0">Select country</option>
+                </select>
+            </div>
+            <div class="form-group mb-0">
+                <label for="citySelect" class="form-label">City</label>
+                <select name="cityId" id="citySelect" asp-items="@(Model.Cities ?? noItems)" class="form-select">
+                    <option value="0">Select city</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.CityId > 0)
+{
+    <form asp-action="Create" asp-controller="Areas" method="post" class="form-page form-medium">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="cityId" value="@Model.CityId" />
+        <div class="form-section">
+            <div class="form-section-title">Add an area in @Model.CityName</div>
+            <div class="form-group mb-0">
+                <label for="areaName" class="form-label">Area name</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="areaName" name="name" class="form-control" style="flex:1;min-width:180px;"
+                           maxlength="100" placeholder="e.g. Dubai Silicon Oasis" autocomplete="off" required />
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add area
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Areas.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></div>
+            <div class="empty-state-title">No areas in @Model.CityName yet</div>
+            <div class="empty-state-text">Add the districts you work around. You can then pick one for each company.</div>
+        </div>
+    }
+    else
+    {
+        <div class="locations-grid">
+            @foreach (var a in Model.Areas)
+            {
+                <section class="location-card" aria-labelledby="area-@a.Id">
+                    <div class="location-head">
+                        <div class="location-flag" aria-hidden="true"><i class="bi bi-signpost-split-fill"></i></div>
+                        <div class="min-w-0" style="flex:1;">
+                            <h2 class="location-name" id="area-@a.Id">@a.Name</h2>
+                            <span class="location-meta">@Model.CityName</span>
+                        </div>
+                        <div class="location-actions">
+                            <button type="button" class="btn-icon-round is-danger"
+                                    data-delete data-id="@a.Id" data-name="@a.Name" aria-label="Delete @a.Name">
+                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            }
+        </div>
+    }
+}
+else
+{
+    <div class="empty-state">
+        <div class="empty-state-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></div>
+        <div class="empty-state-title">Pick a country and a city</div>
+        <div class="empty-state-text">Then you can add and delete its areas.</div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const country = document.getElementById('countrySelect');
+            const city = document.getElementById('citySelect');
+            const form = document.getElementById('pickForm');
+
+            country.addEventListener('change', async () => {
+                city.innerHTML = '<option value="0">Loading…</option>';
+                city.disabled = true;
+                try {
+                    const r = await fetch('/Cities/GetByCountry?countryId=' + encodeURIComponent(country.value));
+                    if (!r.ok) throw new Error(r.status);
+                    const items = await r.json();
+                    city.innerHTML = '<option value="0">Select city</option>';
+                    items.forEach(i => {
+                        const o = document.createElement('option');
+                        o.value = i.id ?? i.value;
+                        o.textContent = i.name ?? i.text;
+                        city.appendChild(o);
+                    });
+                } catch {
+                    city.innerHTML = '<option value="0">Could not load cities</option>';
+                } finally {
+                    city.disabled = false;
+                }
+            });
+
+            city.addEventListener('change', () => { if (city.value !== '0') form.submit(); });
+        })();
+
+        document.addEventListener('click', e => {
+            const btn = e.target.closest('[data-delete]');
+            if (!btn) return;
+            Swal.fire({
+                title: `Delete ${btn.dataset.name}?`,
+                text: 'Companies in this area keep their city, but lose the area.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'Delete area',
+                cancelButtonText: 'Keep it'
+            }).then(r => {
+                if (!r.isConfirmed) return;
+                const f = document.createElement('form');
+                f.method = 'POST';
+                f.action = '/Areas/Delete';
+                const add = (n, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; f.appendChild(i); };
+                add('id', btn.dataset.id);
+                add('cityId', '@Model.CityId');
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) add('__RequestVerificationToken', token.value);
+                document.body.appendChild(f);
+                f.submit();
+            });
+        });
+    </script>
+}

@@ -17,64 +17,73 @@ public class CompanyViewModel
 
     public string CityName { get; set; } = string.Empty;
     public string CountryName { get; set; } = string.Empty;
+    public string? AreaName { get; set; }
 }
 
 public class CreateCompanyViewModel
 {
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.MaxLength(150)]
+    [Required]
+    [MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Url]
+    [Url]
     public string? Website { get; set; }
 
-    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
+    [MaxLength(2000)]
     public string? Description { get; set; }
 
     [MaxLength(500)]
     public string? Address { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
+    [Required]
+    [Range(1, int.MaxValue,
         ErrorMessage = "Please select a country.")]
     public int CountryId { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
+    [Required]
+    [Range(1, int.MaxValue,
         ErrorMessage = "Please select a city.")]
     public int CityId { get; set; }
 
+    // Optional: 0 or empty means "no area"
+    public int? AreaId { get; set; }
+
     public SelectList? Countries { get; set; }
     public SelectList? Cities { get; set; }
+    public SelectList? Areas { get; set; }
 }
 
 public class EditCompanyViewModel
 {
     public int Id { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.MaxLength(150)]
+    [Required]
+    [MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Url]
+    [Url]
     public string? Website { get; set; }
 
-    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
+    [MaxLength(2000)]
     public string? Description { get; set; }
 
     [MaxLength(500)]
     public string? Address { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
+    [Required]
+    [Range(1, int.MaxValue,
         ErrorMessage = "Please select a country.")]
     public int CountryId { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
+    [Required]
+    [Range(1, int.MaxValue,
         ErrorMessage = "Please select a city.")]
     public int CityId { get; set; }
 
+    // Optional: 0 or empty means "no area"
+    public int? AreaId { get; set; }
+
     public SelectList? Countries { get; set; }
     public SelectList? Cities { get; set; }
+    public SelectList? Areas { get; set; }
 }

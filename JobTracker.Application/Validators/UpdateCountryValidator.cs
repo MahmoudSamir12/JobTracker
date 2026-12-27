@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using JobTracker.Application.DTOs.Country;
+using JobTracker.Application.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;

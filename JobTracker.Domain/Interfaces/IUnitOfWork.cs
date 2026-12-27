@@ -11,6 +11,7 @@ namespace JobTracker.Domain.Interfaces
     {
         IRepository<Country> Countries { get; }
         IRepository<City> Cities { get; }
+        IRepository<Area> Areas { get; }
         IRepository<Company> Companies { get; }
         IRepository<JobSource> JobSources { get; }
         IRepository<JobAdvertisement> JobAdvertisements { get; }

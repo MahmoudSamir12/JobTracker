@@ -19,12 +19,13 @@ namespace JobTracker.Infrastructure.Persistence
 
         public DbSet<Country> Countries => Set<Country>();
         public DbSet<City> Cities => Set<City>();
+        public DbSet<Area> Areas => Set<Area>();
         public DbSet<Company> Companies => Set<Company>();
         public DbSet<JobSource> JobSources => Set<JobSource>();
         public DbSet<JobAdvertisement> JobAdvertisements => Set<JobAdvertisement>();
         public DbSet<JobAdvertisementSource> JobAdvertisementSources => Set<JobAdvertisementSource>();
         public DbSet<JobNote> JobNotes => Set<JobNote>();
-        public DbSet<InterviewQuestion> InterviewQuestions=> Set<InterviewQuestion>();
+        public DbSet<InterviewQuestion> InterviewQuestions => Set<InterviewQuestion>();
 
         public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 

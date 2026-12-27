@@ -58,11 +58,11 @@ else
                                 <h2 class="company-name">
                                     <a href="/Companies/Details/@c.Id">@c.Name</a>
                                 </h2>
-                                @if (!string.IsNullOrEmpty(c.CityName) || !string.IsNullOrEmpty(c.CountryName))
+                                @if (!string.IsNullOrEmpty(c.AreaName) || !string.IsNullOrEmpty(c.CityName) || !string.IsNullOrEmpty(c.CountryName))
                                 {
                                     <div class="company-meta">
                                         <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
-                                        @(string.Join(", ", new[] { c.CityName, c.CountryName }.Where(x => !string.IsNullOrEmpty(x))))
+                                        @(string.Join(", ", new[] { c.AreaName, c.CityName, c.CountryName }.Where(x => !string.IsNullOrEmpty(x))))
                                     </div>
                                 }
                                 @if (!string.IsNullOrEmpty(c.Website))

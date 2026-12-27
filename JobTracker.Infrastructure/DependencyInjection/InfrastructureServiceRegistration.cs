@@ -48,6 +48,7 @@ namespace JobTracker.Infrastructure.DependencyInjection
             // Services
             services.AddScoped<ICountryService, CountryService>();
             services.AddScoped<ICityService, CityService>();
+            services.AddScoped<IAreaService, AreaService>();
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<IJobSourceService, JobSourceService>();
             services.AddScoped<IJobAdvertisementService, JobAdvertisementService>();

@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.Dashboard;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Application.Interfaces;
 using JobTracker.Domain.Enums;
 using JobTracker.Domain.Interfaces;

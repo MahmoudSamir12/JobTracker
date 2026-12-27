@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.Dashboard;
+﻿using JobTracker.Application.DTOs;
 
 namespace JobTracker.Web.Models
 {

@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.JobNote;
+﻿using JobTracker.Application.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;

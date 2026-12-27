@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace JobTracker.Application.DTOs.Dashboard
+namespace JobTracker.Application.DTOs
 {
     public class DashboardStatsDto
     {

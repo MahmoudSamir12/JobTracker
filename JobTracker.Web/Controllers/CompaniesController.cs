@@ -1,4 +1,4 @@
-﻿using JobTracker.Application.DTOs.Company;
+﻿using JobTracker.Application.DTOs;
 using JobTracker.Application.Interfaces;
 using JobTracker.Web.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +13,7 @@ public class CompaniesController : Controller
     private readonly ICompanyService _companyService;
     private readonly ICountryService _countryService;
     private readonly ICityService _cityService;
+    private readonly IAreaService _areaService;
     private readonly IJobAdvertisementService _jobService;
     private readonly ILogger<CompaniesController> _logger;
 
@@ -20,12 +21,14 @@ public class CompaniesController : Controller
         ICompanyService companyService,
         ICountryService countryService,
         ICityService cityService,
+        IAreaService areaService,
         IJobAdvertisementService jobService,
         ILogger<CompaniesController> logger)
     {
         _companyService = companyService;
         _countryService = countryService;
         _cityService = cityService;
+        _areaService = areaService;
         _jobService = jobService;
         _logger = logger;
     }
@@ -55,7 +58,7 @@ public class CompaniesController : Controller
 
             var filtered = all.Where(c =>
             {
-                var text = $"{c.Name} {c.CityName} {c.CountryName} {c.Address}";
+                var text = $"{c.Name} {c.AreaName} {c.CityName} {c.CountryName} {c.Address}";
                 return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
             }).ToList();
 
@@ -75,6 +78,7 @@ public class CompaniesController : Controller
                 Description = c.Description,
                 CityName = c.CityName,
                 CountryName = c.CountryName,
+                AreaName = c.AreaName,
                 Address = c.Address
             }).ToList(),
             Pagination = PaginationViewModel.Create(totalCount, page, pageSize)
@@ -102,6 +106,7 @@ public class CompaniesController : Controller
         {
             model.Countries = await GetCountriesSelectListAsync(ct);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
 
@@ -115,6 +120,7 @@ public class CompaniesController : Controller
             ViewBag.ExistingCompanyId = duplicate.Id;
             model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
 
@@ -126,6 +132,7 @@ public class CompaniesController : Controller
                 Website = model.Website,
                 Description = model.Description,
                 CityId = model.CityId,
+                AreaId = NormalizeArea(model.AreaId),
                 Address = model.Address
             };
 
@@ -139,6 +146,7 @@ public class CompaniesController : Controller
             ModelState.AddModelError(string.Empty, "Failed to save. Please try again.");
             model.Countries = await GetCountriesSelectListAsync(ct);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
     }
@@ -158,9 +166,11 @@ public class CompaniesController : Controller
             Description = company.Description,
             Address = company.Address,
             CityId = company.CityId,
-            CountryId = city.CountryId,  // ← this was 0 before
+            AreaId = company.AreaId,
+            CountryId = city.CountryId,
             Countries = await GetCountriesSelectListAsync(ct, city.CountryId),
-            Cities = await GetCitiesSelectListAsync(city.CountryId, ct, company.CityId)
+            Cities = await GetCitiesSelectListAsync(city.CountryId, ct, company.CityId),
+            Areas = await GetAreasSelectListAsync(company.CityId, ct, company.AreaId ?? 0)
         };
 
         return View(model);
@@ -175,6 +185,7 @@ public class CompaniesController : Controller
         {
             model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
 
@@ -188,6 +199,7 @@ public class CompaniesController : Controller
             ViewBag.ExistingCompanyId = duplicate.Id;
             model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
 
@@ -200,7 +212,8 @@ public class CompaniesController : Controller
                 Website = model.Website,
                 Description = model.Description,
                 Address = model.Address,
-                CityId = model.CityId
+                CityId = model.CityId,
+                AreaId = NormalizeArea(model.AreaId)
             };
 
             await _companyService.UpdateAsync(dto, ct);
@@ -213,6 +226,7 @@ public class CompaniesController : Controller
             ModelState.AddModelError(string.Empty, "Failed to save. Please try again.");
             model.Countries = await GetCountriesSelectListAsync(ct, model.CountryId);
             model.Cities = await GetCitiesSelectListAsync(model.CountryId, ct, model.CityId);
+            model.Areas = await GetAreasSelectListAsync(model.CityId, ct, model.AreaId ?? 0);
             return View(model);
         }
     }
@@ -265,6 +279,7 @@ public class CompaniesController : Controller
             Description = company.Description,
             CityName = cityName ?? string.Empty,
             CountryName = countryName ?? string.Empty,
+            AreaName = company.AreaName,
             Address = company.Address
         };
 
@@ -327,6 +342,7 @@ public class CompaniesController : Controller
             c.Website,
             c.Description,
             c.Address,
+            c.AreaName,
             GoogleMapsUrl = !string.IsNullOrEmpty(c.Address)
                 ? $"https://www.google.com/maps/search/{Uri.EscapeDataString(c.Address)}"
                 : null
@@ -362,12 +378,24 @@ public class CompaniesController : Controller
         return new SelectList(countries, "Id", "Name", selectedId);
     }
 
+    private static int? NormalizeArea(int? areaId) => areaId is > 0 ? areaId : null;
+
+    private async Task<SelectList> GetAreasSelectListAsync(
+        int cityId, CancellationToken ct, int selectedId = 0)
+    {
+        var areas = cityId > 0
+            ? await _areaService.GetByCityAsync(cityId, ct)
+            : new List<AreaDto>();
+
+        return new SelectList(areas, "Id", "Name", selectedId);
+    }
+
     private async Task<SelectList> GetCitiesSelectListAsync(
         int countryId, CancellationToken ct, int selectedId = 0)
     {
         var cities = countryId > 0
             ? await _cityService.GetByCountryAsync(countryId, ct)
-            : new List<Application.DTOs.City.CityDto>();
+            : new List<CityDto>();
 
         return new SelectList(cities, "Id", "Name", selectedId);
     }

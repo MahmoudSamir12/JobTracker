@@ -17,6 +17,7 @@ namespace JobTracker.Infrastructure.Repositories
             _context = context;
             Countries = new Repository<Country>(context);
             Cities = new Repository<City>(context);
+            Areas = new Repository<Area>(context);
             Companies = new Repository<Company>(context);
             JobSources = new Repository<JobSource>(context);
             JobAdvertisements = new Repository<JobAdvertisement>(context);
@@ -28,6 +29,7 @@ namespace JobTracker.Infrastructure.Repositories
 
         public IRepository<Country> Countries { get; }
         public IRepository<City> Cities { get; }
+        public IRepository<Area> Areas { get; }
         public IRepository<Company> Companies { get; }
         public IRepository<JobSource> JobSources { get; }
         public IRepository<JobAdvertisement> JobAdvertisements { get; }

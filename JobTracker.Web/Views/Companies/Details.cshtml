@@ -1,7 +1,7 @@
 ﻿@model JobTracker.Web.Models.CompanyViewModel
 @{
     ViewData["Title"] = Model.Name;
-    var place = string.Join(", ", new[] { Model.CityName, Model.CountryName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var place = string.Join(", ", new[] { Model.AreaName, Model.CityName, Model.CountryName }.Where(x => !string.IsNullOrWhiteSpace(x)));
     var jobs = ViewBag.Jobs as List<JobTracker.Web.Models.JobAdvertisementViewModel>
                ?? new List<JobTracker.Web.Models.JobAdvertisementViewModel>();
 }

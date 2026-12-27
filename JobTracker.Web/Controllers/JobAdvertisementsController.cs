@@ -1,6 +1,5 @@
 ﻿using Azure.Core;
-using JobTracker.Application.DTOs.JobAdvertisement;
-using JobTracker.Application.DTOs.JobNote;
+using JobTracker.Application.DTOs;
 using JobTracker.Application.Interfaces;
 using JobTracker.Domain.Enums;
 using JobTracker.Web.Models;
@@ -18,6 +17,7 @@ public class JobAdvertisementsController : Controller
     private readonly ICompanyService _companyService;
     private readonly ICountryService _countryService;
     private readonly ICityService _cityService;
+    private readonly IAreaService _areaService;
     private readonly IJobSourceService _jobSourceService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<JobAdvertisementsController> _logger;
@@ -28,6 +28,7 @@ public class JobAdvertisementsController : Controller
         ICompanyService companyService,
         ICountryService countryService,
         ICityService cityService,
+        IAreaService areaService,
         IJobSourceService jobSourceService,
         IConfiguration configuration,
         ILogger<JobAdvertisementsController> logger)
@@ -37,22 +38,31 @@ public class JobAdvertisementsController : Controller
         _companyService = companyService;
         _countryService = countryService;
         _cityService = cityService;
+        _areaService = areaService;
         _jobSourceService = jobSourceService;
         _configuration = configuration;
         _logger = logger;
     }
 
-    // GET: /JobAdvertisements?status=Applied&search=developer&page=2
+    // GET: /JobAdvertisements?status=Applied&search=developer&countryId=1&cityId=2&areaId=3&page=2
     public async Task<IActionResult> Index(
-        ApplicationStatus? status, string? search, int page = 1, CancellationToken ct = default)
+        ApplicationStatus? status, string? search,
+        int countryId = 0, int cityId = 0, int areaId = 0,
+        int page = 1, CancellationToken ct = default)
     {
         const int pageSize = 10;
         page = Math.Max(1, page);
         search = search?.Trim();
 
-        PagedViewModel<JobAdvertisementViewModel> viewModel;
+        // An area belongs to one city, and a city to one country, so a lower
+        // filter is dropped when the one above it is not chosen.
+        if (countryId <= 0) { cityId = 0; }
+        if (cityId <= 0) { areaId = 0; }
 
-        if (string.IsNullOrEmpty(search))
+        PagedViewModel<JobAdvertisementViewModel> viewModel;
+        var hasLocation = countryId > 0 || cityId > 0 || areaId > 0;
+
+        if (string.IsNullOrEmpty(search) && !hasLocation)
         {
             var result = await _jobService.GetPagedAsync(page, pageSize, status, ct);
 
@@ -64,25 +74,67 @@ public class JobAdvertisementsController : Controller
         }
         else
         {
-            // Search across ALL pages: load the matching-status jobs, filter, then page the result.
+            // Search and location filters work across ALL pages:
+            // load the matching-status jobs, filter, then page the result.
             var all = await _jobService.GetPagedAsync(1, 1000, status, ct);
+            IEnumerable<JobAdvertisementDto> filtered = all.Items;
 
-            bool Has(string? text) =>
-                !string.IsNullOrEmpty(text) &&
-                text.Contains(search, StringComparison.OrdinalIgnoreCase);
+            if (countryId > 0)
+            {
+                var cityIds = (await _cityService.GetByCountryAsync(countryId, ct))
+                    .Select(c => c.Id).ToHashSet();
+                filtered = filtered.Where(j => cityIds.Contains(j.CityId));
+            }
 
-            var filtered = all.Items
-                .Where(j => Has(j.Title) || Has(j.CompanyName) || Has(j.CityName) || Has(j.CountryName)
-                            || Has(j.SalaryRange) || j.Sources.Any(s => Has(s.SourceName)))
-                .ToList();
+            if (cityId > 0)
+                filtered = filtered.Where(j => j.CityId == cityId);
+
+            if (areaId > 0)
+            {
+                // A job's area is the area of its company
+                var companies = (await _companyService.GetAllAsync(ct)).ToDictionary(c => c.Id);
+                filtered = filtered.Where(j =>
+                    companies.TryGetValue(j.CompanyId, out var c) && c.AreaId == areaId);
+            }
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                bool Has(string? text) =>
+                    !string.IsNullOrEmpty(text) &&
+                    text.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+                filtered = filtered.Where(j => Has(j.Title) || Has(j.CompanyName) || Has(j.CityName) || Has(j.CountryName)
+                                || Has(j.SalaryRange) || j.Sources.Any(s => Has(s.SourceName)));
+            }
+
+            var list = filtered.ToList();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(list.Count / (double)pageSize));
+            page = Math.Min(page, lastPage);
 
             viewModel = new PagedViewModel<JobAdvertisementViewModel>
             {
-                Items = filtered.Skip((page - 1) * pageSize).Take(pageSize).Select(MapToViewModel).ToList(),
-                Pagination = PaginationViewModel.Create(filtered.Count, page, pageSize)
+                Items = list.Skip((page - 1) * pageSize).Take(pageSize).Select(MapToViewModel).ToList(),
+                Pagination = PaginationViewModel.Create(list.Count, page, pageSize)
             };
         }
 
+        // Dropdowns for the Country > City > Area filter
+        var countries = await _countryService.GetAllAsync(ct);
+        ViewBag.Countries = new SelectList(countries, "Id", "Name", countryId);
+
+        var cities = countryId > 0
+            ? await _cityService.GetByCountryAsync(countryId, ct)
+            : new List<CityDto>();
+        ViewBag.Cities = new SelectList(cities, "Id", "Name", cityId);
+
+        var areas = cityId > 0
+            ? await _areaService.GetByCityAsync(cityId, ct)
+            : new List<AreaDto>();
+        ViewBag.Areas = new SelectList(areas, "Id", "Name", areaId);
+
+        ViewBag.CountryId = countryId;
+        ViewBag.CityId = cityId;
+        ViewBag.AreaId = areaId;
         ViewBag.CurrentStatus = status;
         ViewBag.Search = search;
         ViewBag.Statuses = Enum.GetValues<ApplicationStatus>();

@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using JobTracker.Application.DTOs.JobAdvertisement;
+using JobTracker.Application.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;

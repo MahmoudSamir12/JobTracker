@@ -22,6 +22,36 @@ namespace JobTracker.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.Area", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Areas");
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.City", b =>
                 {
                     b.Property<int>("Id")
@@ -66,6 +96,9 @@ namespace JobTracker.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CityId")
                         .HasColumnType("int");
 
@@ -89,6 +122,8 @@ namespace JobTracker.Infrastructure.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AreaId");
 
                     b.HasIndex("CityId");
 
@@ -568,6 +603,17 @@ namespace JobTracker.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.Area", b =>
+                {
+                    b.HasOne("JobTracker.Domain.Entities.City", "City")
+                        .WithMany("Areas")
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("City");
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.City", b =>
                 {
                     b.HasOne("JobTracker.Domain.Entities.Country", "Country")
@@ -581,11 +627,18 @@ namespace JobTracker.Infrastructure.Migrations
 
             modelBuilder.Entity("JobTracker.Domain.Entities.Company", b =>
                 {
+                    b.HasOne("JobTracker.Domain.Entities.Area", "Area")
+                        .WithMany("Companies")
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("JobTracker.Domain.Entities.City", "City")
                         .WithMany("Companies")
                         .HasForeignKey("CityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Area");
 
                     b.Navigation("City");
                 });
@@ -690,8 +743,15 @@ namespace JobTracker.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.Area", b =>
+                {
+                    b.Navigation("Companies");
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.City", b =>
                 {
+                    b.Navigation("Areas");
+
                     b.Navigation("Companies");
 
                     b.Navigation("JobAdvertisements");

@@ -1,12 +1,5 @@
 ﻿using AutoMapper;
-using JobTracker.Application.DTOs.City;
-using JobTracker.Application.DTOs.Company;
-using JobTracker.Application.DTOs.Country;
-using JobTracker.Application.DTOs.Dashboard;
-using JobTracker.Application.DTOs.InterviewQuestion;
-using JobTracker.Application.DTOs.JobAdvertisement;
-using JobTracker.Application.DTOs.JobNote;
-using JobTracker.Application.DTOs.JobSource;
+using JobTracker.Application.DTOs;
 using JobTracker.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -32,10 +25,15 @@ namespace JobTracker.Application.Mappings
             CreateMap<CreateCityDto, City>();
             CreateMap<UpdateCityDto, City>();
 
+            // Area
+            CreateMap<Area, AreaDto>()
+                .ForMember(d => d.CityName, o => o.MapFrom(s => s.City.Name));
+
             // Company
             CreateMap<Company, CompanyDto>()
                 .ForMember(d => d.CityName, o => o.MapFrom(s => s.City.Name))
-                .ForMember(d => d.CountryName, o => o.MapFrom(s => s.City.Country.Name));
+                .ForMember(d => d.CountryName, o => o.MapFrom(s => s.City.Country.Name))
+                .ForMember(d => d.AreaName, o => o.MapFrom(s => s.Area != null ? s.Area.Name : null));
             CreateMap<CreateCompanyDto, Company>();
             CreateMap<UpdateCompanyDto, Company>();
 

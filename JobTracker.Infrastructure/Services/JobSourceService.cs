@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using JobTracker.Application.DTOs.JobSource;
+using JobTracker.Application.DTOs;
 using JobTracker.Application.Exceptions;
 using JobTracker.Application.Interfaces;
 using JobTracker.Domain.Entities;
