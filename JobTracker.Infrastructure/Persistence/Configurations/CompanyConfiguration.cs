@@ -31,6 +31,9 @@ namespace JobTracker.Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.Property(x => x.Address).HasMaxLength(500);
+
+            builder.Property(x => x.Email).HasMaxLength(254);
+            builder.Property(x => x.Phone).HasMaxLength(30);
         }
     }
 }

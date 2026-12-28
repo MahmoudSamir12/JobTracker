@@ -9,6 +9,9 @@
  *   data-combo-empty="No company matches"
  *   data-combo-add-url="/Companies/Create"   data-combo-add-text="Add a new company"
  *
+ * If a script changes the options or the disabled state of the <select>, it should
+ * dispatch a "combo:refresh" event on it so the visible box picks up the change.
+ *
  * An option with value "" or "0" is treated as "nothing selected".
  */
 (function () {
@@ -69,9 +72,16 @@
             if (label) label.setAttribute('for', input.id);
         }
 
-        var items = Array.prototype.slice.call(select.options)
-            .filter(function (o) { return o.value && o.value !== '0'; })
-            .map(function (o) { return { value: o.value, text: o.text.trim() }; });
+        var items = [];
+        function readItems() {
+            items = Array.prototype.slice.call(select.options)
+                .filter(function (o) { return o.value && o.value !== '0'; })
+                .map(function (o) { return { value: o.value, text: o.text.trim() }; });
+        }
+        readItems();
+
+        // Give the visible box the same accessible name as the hidden select.
+        if (select.getAttribute('aria-label')) input.setAttribute('aria-label', select.getAttribute('aria-label'));
 
         var shown = [];
         var active = -1;
@@ -82,6 +92,7 @@
         }
 
         function syncInput() {
+            input.disabled = select.disabled;
             var s = selectedItem();
             input.value = s ? s.text : '';
             clear.hidden = !s || select.disabled;
@@ -226,6 +237,14 @@
         });
 
         select.addEventListener('change', syncInput);
+
+        // Pages that fill the <select> with new options (or enable/disable it) call:
+        //   select.dispatchEvent(new Event('combo:refresh'))
+        select.addEventListener('combo:refresh', function () {
+            readItems();
+            syncInput();
+            if (isOpen) render(input.value);
+        });
         syncInput();
     }
 

@@ -64,6 +64,32 @@
                     }
                 </dd>
             </div>
+            <div>
+                <dt>Email</dt>
+                <dd>
+                    @if (!string.IsNullOrEmpty(Model.Email))
+                    {
+                        <a href="mailto:@Model.Email"><i class="bi bi-envelope-fill" aria-hidden="true"></i> @Model.Email</a>
+                    }
+                    else
+                    {
+                        <span>Not set</span>
+                    }
+                </dd>
+            </div>
+            <div>
+                <dt>Phone</dt>
+                <dd>
+                    @if (!string.IsNullOrEmpty(Model.Phone))
+                    {
+                        <a href="tel:@Model.Phone"><i class="bi bi-telephone-fill" aria-hidden="true"></i> @Model.Phone</a>
+                    }
+                    else
+                    {
+                        <span>Not set</span>
+                    }
+                </dd>
+            </div>
             <div class="detail-wide">
                 <dt>Address</dt>
                 <dd>@(string.IsNullOrEmpty(Model.Address) ? "Not set" : Model.Address)</dd>

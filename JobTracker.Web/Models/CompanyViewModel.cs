@@ -18,30 +18,41 @@ public class CompanyViewModel
     public string CityName { get; set; } = string.Empty;
     public string CountryName { get; set; } = string.Empty;
     public string? AreaName { get; set; }
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
 }
 
 public class CreateCompanyViewModel
 {
-    [Required]
-    [MaxLength(150)]
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
-    [Url]
+    [System.ComponentModel.DataAnnotations.Url]
     public string? Website { get; set; }
 
-    [MaxLength(2000)]
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
     public string? Description { get; set; }
 
     [MaxLength(500)]
     public string? Address { get; set; }
 
-    [Required]
-    [Range(1, int.MaxValue,
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    [System.ComponentModel.DataAnnotations.MaxLength(254)]
+    public string? Email { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(30)]
+    [System.ComponentModel.DataAnnotations.RegularExpression(@"^[+0-9 ()\-.]{5,30}$",
+        ErrorMessage = "Phone can have digits, spaces, + ( ) - and . only.")]
+    public string? Phone { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
         ErrorMessage = "Please select a country.")]
     public int CountryId { get; set; }
 
-    [Required]
-    [Range(1, int.MaxValue,
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
         ErrorMessage = "Please select a city.")]
     public int CityId { get; set; }
 
@@ -57,26 +68,35 @@ public class EditCompanyViewModel
 {
     public int Id { get; set; }
 
-    [Required]
-    [MaxLength(150)]
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
-    [Url]
+    [System.ComponentModel.DataAnnotations.Url]
     public string? Website { get; set; }
 
-    [MaxLength(2000)]
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
     public string? Description { get; set; }
 
     [MaxLength(500)]
     public string? Address { get; set; }
 
-    [Required]
-    [Range(1, int.MaxValue,
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    [System.ComponentModel.DataAnnotations.MaxLength(254)]
+    public string? Email { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(30)]
+    [System.ComponentModel.DataAnnotations.RegularExpression(@"^[+0-9 ()\-.]{5,30}$",
+        ErrorMessage = "Phone can have digits, spaces, + ( ) - and . only.")]
+    public string? Phone { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
         ErrorMessage = "Please select a country.")]
     public int CountryId { get; set; }
 
-    [Required]
-    [Range(1, int.MaxValue,
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue,
         ErrorMessage = "Please select a city.")]
     public int CityId { get; set; }
 

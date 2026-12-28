@@ -45,10 +45,25 @@
             </div>
         </div>
 
+        <div class="form-row form-row-2">
+            <div class="form-group">
+                <label asp-for="Email" class="form-label">Company email <span class="optional">(optional)</span></label>
+                <input asp-for="Email" class="form-control" type="email" inputmode="email" placeholder="hr@company.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="form-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Phone" class="form-label">Company phone <span class="optional">(optional)</span></label>
+                <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" placeholder="+971 4 123 4567" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="form-error"></span>
+            </div>
+        </div>
+
         <div class="form-row form-row-3">
             <div class="form-group">
                 <label asp-for="CountryId" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
-                <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect">
+                <select asp-for="CountryId" asp-items="@(Model.Countries ?? noItems)" class="form-select" id="countrySelect"
+                        data-combo data-combo-placeholder="Type to search countries…" data-combo-empty="No country matches">
                     <option value="0">Select country</option>
                 </select>
                 <span asp-validation-for="CountryId" class="form-error"></span>
@@ -56,7 +71,8 @@
 
             <div class="form-group">
                 <label asp-for="CityId" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
-                <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect">
+                <select asp-for="CityId" asp-items="@(Model.Cities ?? noItems)" class="form-select" id="citySelect"
+                        data-combo data-combo-placeholder="Type to search cities…" data-combo-empty="No city in this country matches">
                     <option value="0">Select city</option>
                 </select>
                 <span asp-validation-for="CityId" class="form-error"></span>
@@ -64,7 +80,8 @@
 
             <div class="form-group">
                 <label asp-for="AreaId" class="form-label">Area <span class="optional">(optional)</span></label>
-                <select asp-for="AreaId" asp-items="@(Model.Areas ?? noItems)" class="form-select" id="areaSelect">
+                <select asp-for="AreaId" asp-items="@(Model.Areas ?? noItems)" class="form-select" id="areaSelect"
+                        data-combo data-combo-placeholder="Type to search areas…" data-combo-empty="No area in this city matches">
                     <option value="">No area</option>
                 </select>
                 <div class="form-hint"><a href="/Areas">Manage areas</a></div>
@@ -97,6 +114,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/combo.js" asp-append-version="true"></script>
     <script>
         // Country > City > Area. Each list is filled by the page when the one before it changes.
         // Cities:  /Cities/GetByCountry?countryId=  Areas: /Areas/GetByCity?cityId=
@@ -109,13 +127,21 @@
             const city = document.getElementById('citySelect');
             const area = document.getElementById('areaSelect');
 
+            // Tell the searchable box (combo.js) that the options or disabled state changed.
+            function refresh(select) { select.dispatchEvent(new Event('combo:refresh')); }
+            const latest = new Map();   // ignore a slow answer if the user already picked something else
+
             async function fill(select, url, emptyText, loadingText) {
+                const ticket = {};
+                latest.set(select, ticket);
                 select.innerHTML = '<option value="' + (select === area ? '' : '0') + '">' + loadingText + '</option>';
                 select.disabled = true;
+                refresh(select);
                 try {
                     const r = await fetch(url);
                     if (!r.ok) throw new Error(r.status);
                     const items = await r.json();
+                    if (latest.get(select) !== ticket) return;
                     select.innerHTML = '<option value="' + (select === area ? '' : '0') + '">' + emptyText + '</option>';
                     items.forEach(i => {
                         const o = document.createElement('option');
@@ -126,16 +152,23 @@
                 } catch {
                     select.innerHTML = '<option value="' + (select === area ? '' : '0') + '">Could not load</option>';
                 } finally {
-                    select.disabled = false;
+                    if (latest.get(select) === ticket) { select.disabled = false; refresh(select); }
                 }
             }
 
-            function resetArea() { area.innerHTML = '<option value="">No area</option>'; }
+            function resetArea() {
+                latest.set(area, {});
+                area.innerHTML = '<option value="">No area</option>';
+                area.disabled = false;
+                refresh(area);
+            }
 
             country.addEventListener('change', async () => {
                 resetArea();
                 if (!country.value || country.value === '0') {
+                    latest.set(city, {});
                     city.innerHTML = '<option value="0">Select city</option>';
+                    refresh(city);
                     return;
                 }
                 await fill(city, CITIES_URL + '?countryId=' + encodeURIComponent(country.value), 'Select city', 'Loading…');

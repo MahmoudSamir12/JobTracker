@@ -118,6 +118,7 @@ else
                 <option value="0">All cities</option>
             </select>
             <select name="areaId" id="fArea" class="form-select" aria-label="Area"
+                    data-combo data-combo-placeholder="All areas (type to search)" data-combo-empty="No area matches"
                     asp-items="@((SelectList)ViewBag.Areas)" disabled="@(cityId <= 0)">
                 <option value="0">All areas</option>
             </select>
@@ -214,6 +215,7 @@ else
 }
 
 @section Scripts {
+    <script src="~/js/combo.js" asp-append-version="true"></script>
     <script>
         (function () {
             // Live search: wait 300 ms after the last key, then reload only the results.
@@ -251,6 +253,8 @@ else
                 const fCity = document.getElementById('fCity');
                 const fArea = document.getElementById('fArea');
 
+                function refreshArea() { fArea.dispatchEvent(new Event('combo:refresh')); }
+
                 async function fillList(select, url, allText) {
                     select.innerHTML = '<option value="0">' + allText + '</option>';
                     try {
@@ -263,11 +267,13 @@ else
                             select.appendChild(o);
                         });
                     } catch { /* leave only the "All" choice */ }
+                    select.dispatchEvent(new Event('combo:refresh'));
                 }
 
                 fCountry.addEventListener('change', async () => {
                     fArea.innerHTML = '<option value="0">All areas</option>';
                     fArea.disabled = true;
+                    refreshArea();
                     if (fCountry.value === '0') {
                         fCity.innerHTML = '<option value="0">All cities</option>';
                         fCity.disabled = true;
@@ -282,9 +288,11 @@ else
                     if (fCity.value === '0') {
                         fArea.innerHTML = '<option value="0">All areas</option>';
                         fArea.disabled = true;
+                        refreshArea();
                     } else {
                         await fillList(fArea, '/Areas/GetByCity?cityId=' + encodeURIComponent(fCity.value), 'All areas');
                         fArea.disabled = false;
+                        refreshArea();
                     }
                     run();
                 });

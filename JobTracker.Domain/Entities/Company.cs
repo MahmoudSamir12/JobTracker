@@ -16,6 +16,10 @@ namespace JobTracker.Domain.Entities
 
         public string? Address { get; set; }
 
+        // Contact details (both optional)
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
+
         public int CityId { get; set; }
         public City City { get; set; } = null!;
 

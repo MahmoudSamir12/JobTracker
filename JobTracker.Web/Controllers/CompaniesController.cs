@@ -133,7 +133,9 @@ public class CompaniesController : Controller
                 Description = model.Description,
                 CityId = model.CityId,
                 AreaId = NormalizeArea(model.AreaId),
-                Address = model.Address
+                Address = model.Address,
+                Email = Clean(model.Email),
+                Phone = Clean(model.Phone)
             };
 
             await _companyService.CreateAsync(dto, ct);
@@ -165,6 +167,8 @@ public class CompaniesController : Controller
             Website = company.Website,
             Description = company.Description,
             Address = company.Address,
+            Email = company.Email,
+            Phone = company.Phone,
             CityId = company.CityId,
             AreaId = company.AreaId,
             CountryId = city.CountryId,
@@ -213,7 +217,9 @@ public class CompaniesController : Controller
                 Description = model.Description,
                 Address = model.Address,
                 CityId = model.CityId,
-                AreaId = NormalizeArea(model.AreaId)
+                AreaId = NormalizeArea(model.AreaId),
+                Email = Clean(model.Email),
+                Phone = Clean(model.Phone)
             };
 
             await _companyService.UpdateAsync(dto, ct);
@@ -280,7 +286,9 @@ public class CompaniesController : Controller
             CityName = cityName ?? string.Empty,
             CountryName = countryName ?? string.Empty,
             AreaName = company.AreaName,
-            Address = company.Address
+            Address = company.Address,
+            Email = company.Email,
+            Phone = company.Phone
         };
 
         // Jobs saved for this company, newest first. The page shows them in a "Jobs at ..." card.
@@ -343,6 +351,8 @@ public class CompaniesController : Controller
             c.Description,
             c.Address,
             c.AreaName,
+            c.Email,
+            c.Phone,
             GoogleMapsUrl = !string.IsNullOrEmpty(c.Address)
                 ? $"https://www.google.com/maps/search/{Uri.EscapeDataString(c.Address)}"
                 : null
@@ -378,6 +388,10 @@ public class CompaniesController : Controller
         return new SelectList(countries, "Id", "Name", selectedId);
     }
 
+    // Blank text becomes null so an empty box saves as "no value"
+    private static string? Clean(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     private static int? NormalizeArea(int? areaId) => areaId is > 0 ? areaId : null;
 
     private async Task<SelectList> GetAreasSelectListAsync(
@@ -385,7 +399,7 @@ public class CompaniesController : Controller
     {
         var areas = cityId > 0
             ? await _areaService.GetByCityAsync(cityId, ct)
-            : new List<AreaDto>();
+            : new List<Application.DTOs.AreaDto>();
 
         return new SelectList(areas, "Id", "Name", selectedId);
     }
@@ -395,7 +409,7 @@ public class CompaniesController : Controller
     {
         var cities = countryId > 0
             ? await _cityService.GetByCountryAsync(countryId, ct)
-            : new List<CityDto>();
+            : new List<Application.DTOs.CityDto>();
 
         return new SelectList(cities, "Id", "Name", selectedId);
     }

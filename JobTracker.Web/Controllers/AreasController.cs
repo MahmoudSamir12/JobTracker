@@ -27,10 +27,21 @@ public class AreasController : Controller
         _logger = logger;
     }
 
-    // Manage the areas of one city. Pick a country and a city, then add or delete areas.
-    public async Task<IActionResult> Index(int countryId = 0, int cityId = 0, CancellationToken ct = default)
+    // Manage the areas of one city: pick a country and a city, search, add or delete areas.
+    public async Task<IActionResult> Index(
+        int countryId = 0, int cityId = 0, string? search = null, int page = 1,
+        CancellationToken ct = default)
     {
-        var model = new AreasPageViewModel { CountryId = countryId, CityId = cityId };
+        const int pageSize = 12;
+        page = Math.Max(1, page);
+        search = search?.Trim();
+
+        var model = new AreasPageViewModel
+        {
+            CountryId = countryId,
+            CityId = cityId,
+            Search = search ?? string.Empty
+        };
 
         // Coming from a city link: work out the country from the city
         if (cityId > 0)
@@ -38,7 +49,24 @@ public class AreasController : Controller
             var city = await _cityService.GetByIdAsync(cityId, ct);
             model.CountryId = city.CountryId;
             model.CityName = city.Name;
-            model.Areas = (await _areaService.GetByCityAsync(cityId, ct)).ToList();
+
+            var all = await _areaService.GetByCityAsync(cityId, ct);   // already sorted by name
+            model.TotalInCity = all.Count;
+
+            IEnumerable<AreaDto> filtered = all;
+            if (!string.IsNullOrEmpty(search))
+            {
+                // Every word must appear in the name: "silicon oasis" finds "Dubai Silicon Oasis"
+                var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                filtered = all.Where(a => words.All(w => a.Name.Contains(w, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            var list = filtered.ToList();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(list.Count / (double)pageSize));
+            page = Math.Min(page, lastPage);
+
+            model.Areas = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            model.Pagination = PaginationViewModel.Create(list.Count, page, pageSize);
         }
 
         var countries = await _countryService.GetAllAsync(ct);
@@ -46,7 +74,7 @@ public class AreasController : Controller
 
         var cities = model.CountryId > 0
             ? await _cityService.GetByCountryAsync(model.CountryId, ct)
-            : new List<CityDto>();
+            : new List<Application.DTOs.CityDto>();
         model.Cities = new SelectList(cities, "Id", "Name", model.CityId);
 
         return View(model);

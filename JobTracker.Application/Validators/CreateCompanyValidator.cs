@@ -23,6 +23,15 @@ namespace JobTracker.Application.Validators
             RuleFor(x => x.Description)
                 .MaximumLength(2000).When(x => x.Description is not null);
 
+            RuleFor(x => x.Email)
+                .EmailAddress().WithMessage("Enter a valid email address.")
+                .MaximumLength(254).WithMessage("Email cannot exceed 254 characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.Email));
+
+            RuleFor(x => x.Phone)
+                .Matches(@"^[+0-9 ()\-.]{5,30}$").WithMessage("Phone can have digits, spaces, + ( ) - and . only (5 to 30 characters).")
+                .When(x => !string.IsNullOrWhiteSpace(x.Phone));
+
             RuleFor(x => x.CityId)
                 .GreaterThan(0).WithMessage("A valid city must be selected.");
         }
