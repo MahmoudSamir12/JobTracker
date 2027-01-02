@@ -124,12 +124,12 @@ public class JobAdvertisementsController : Controller
 
         var cities = countryId > 0
             ? await _cityService.GetByCountryAsync(countryId, ct)
-            : new List<CityDto>();
+            : new List<Application.DTOs.CityDto>();
         ViewBag.Cities = new SelectList(cities, "Id", "Name", cityId);
 
         var areas = cityId > 0
             ? await _areaService.GetByCityAsync(cityId, ct)
-            : new List<AreaDto>();
+            : new List<Application.DTOs.AreaDto>();
         ViewBag.Areas = new SelectList(areas, "Id", "Name", areaId);
 
         ViewBag.CountryId = countryId;

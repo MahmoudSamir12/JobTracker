@@ -138,9 +138,9 @@ public class CompaniesController : Controller
                 Phone = Clean(model.Phone)
             };
 
-            await _companyService.CreateAsync(dto, ct);
+            var created = await _companyService.CreateAsync(dto, ct);
             TempData["Success"] = $"Company '{model.Name}' added successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id = created.Id });
         }
         catch (Exception ex)
         {
@@ -224,7 +224,7 @@ public class CompaniesController : Controller
 
             await _companyService.UpdateAsync(dto, ct);
             TempData["Success"] = $"Company '{model.Name}' updated successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id = model.Id });
         }
         catch (Exception ex)
         {
